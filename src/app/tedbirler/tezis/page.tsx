@@ -89,7 +89,7 @@ export default function ThesisPage() {
                 {targets.map((event) => (
                   <li key={event.slug}>
                     <Link
-                      href={`/tedbirler/${event.slug}`}
+                      href={`/layiheler/${event.slug}`}
                       className="group flex items-start justify-between gap-2 text-[12px] font-semibold leading-snug text-ink transition-colors hover:text-brand-600"
                     >
                       {event.title}

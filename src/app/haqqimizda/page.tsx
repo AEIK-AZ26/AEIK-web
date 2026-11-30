@@ -30,7 +30,7 @@ export default function AboutPage() {
             href="/muraciet"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-[12px] font-bold text-white transition-colors hover:bg-brand-700"
           >
-            <Users size={14} /> Könüllü / mentor ol
+            <Users size={14} /> Müraciət et
           </Link>
           <Link
             href="/komanda"

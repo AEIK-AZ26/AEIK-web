@@ -15,11 +15,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { DEFAULT_TEAM, TeamMember } from "@/lib/team";
+import { DEFAULT_TEAM, TeamMember, isValidTeamSlug, teamSlugValue } from "@/lib/team";
 import { deleteTeamMember, loadTeam, saveTeamMember } from "@/lib/teamApi";
 import MediaPicker from "@/components/menecer/MediaPicker";
 
 const EMPTY: Partial<TeamMember> = {
+  slug: "",
   name: "",
   role: "",
   project: "",
@@ -76,12 +77,15 @@ export default function TeamManager({ notify }: TeamManagerProps) {
     const q = query.trim().toLowerCase();
     if (!q) return sorted;
     return sorted.filter((member) =>
-      `${member.name} ${member.role} ${member.project} ${member.text}`.toLowerCase().includes(q)
+      `${member.name} ${member.slug || ""} ${member.role} ${member.project} ${member.text}`
+        .toLowerCase()
+        .includes(q)
     );
   }, [sorted, query]);
 
   const openNew = () => setDraft({ ...EMPTY, order: (sorted.at(-1)?.order ?? 0) + 1 });
-  const openEdit = (member: TeamMember) => setDraft({ ...member });
+  const openEdit = (member: TeamMember) =>
+    setDraft({ ...member, slug: member.slug || teamSlugValue(member.name) });
   const closeDialog = () => {
     setDraft(null);
     setPickerOpen(false);
@@ -104,9 +108,20 @@ export default function TeamManager({ notify }: TeamManagerProps) {
       return;
     }
 
+    const slug = teamSlugValue(String(draft.slug || ""));
+    if (!String(draft.slug || "").trim()) {
+      notify("Slug tələb olunur — profil ünvanı üçün istifadə olunur.", "error");
+      return;
+    }
+    if (!isValidTeamSlug(slug)) {
+      notify("Slug yalnız kiçik latın hərfləri, rəqəmlər və tirelərden ibarət olmalıdır.", "error");
+      return;
+    }
+
     setSaving(true);
     const payload: Partial<TeamMember> = {
       ...draft,
+      slug,
       name,
       order: Number(draft.order) || 0,
       status: draft.status === "draft" ? "draft" : "published",
@@ -255,6 +270,9 @@ export default function TeamManager({ notify }: TeamManagerProps) {
                       </p>
                     )}
                     <h3 className="mt-1 text-sm font-bold leading-snug text-slate-900">{member.name}</h3>
+                    <p className="mt-0.5 truncate font-mono text-[10px] text-brand-700">
+                      /komanda/{member.slug || teamSlugValue(member.name)}
+                    </p>
                   </div>
                   <span
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -354,10 +372,32 @@ export default function TeamManager({ notify }: TeamManagerProps) {
                   </label>
                   <input
                     value={draft.name || ""}
-                    onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      const current = String(draft.slug || "").trim();
+                      const wasAuto = !current || current === teamSlugValue(String(draft.name || ""));
+                      setDraft({ ...draft, name, ...(wasAuto ? { slug: teamSlugValue(name) } : {}) });
+                    }}
                     placeholder="Məs: Nərgiz İsmayılova"
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                    Slug (URL) <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex h-10 items-center rounded-xl border border-slate-200 bg-white pl-3 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+                    <span className="shrink-0 text-[11px] text-slate-400">aeik.az/komanda/</span>
+                    <input
+                      value={draft.slug || ""}
+                      onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+                      placeholder="gulchin-mirzeyeva"
+                      className="h-full min-w-0 flex-1 rounded-r-xl bg-transparent px-1.5 text-xs text-slate-800 outline-none"
+                    />
+                  </div>
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Yalnız kiçik latın hərfləri, rəqəmlər və tire. Ad yazılarkən avtomatik doldurulur, sonra dəyişmək olar.
+                  </p>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">

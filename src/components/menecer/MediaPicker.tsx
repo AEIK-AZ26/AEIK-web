@@ -39,7 +39,7 @@ export default function MediaPicker({ value, onChange, onClose, onError }: Media
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Şəkil seç</h3>
-            <p className="text-[11px] text-slate-500">imgbb-yə yüklə və ya hazır kitabxanadan seç</p>
+            <p className="text-[11px] text-slate-500">Kompüterdən yüklə və ya hazır kitabxanadan seç</p>
           </div>
           <button onClick={onClose} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Bağla">
             <X size={18} />

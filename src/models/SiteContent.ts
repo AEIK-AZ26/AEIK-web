@@ -6,6 +6,7 @@ export interface ISiteContent {
   id: string;
   sec: SiteSection;
   title: string;
+  slug?: string;
   subtitle?: string;
   text?: string;
   body?: string;
@@ -26,6 +27,7 @@ const SiteContentSchema = new Schema<ISiteContent>({
     enum: ['announcement', 'news', 'membership', 'project', 'about', 'plan'],
   },
   title: { type: String, required: true, trim: true },
+  slug: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   text: { type: String, default: '' },
   body: { type: String, default: '' },

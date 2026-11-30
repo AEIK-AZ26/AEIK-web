@@ -15,23 +15,36 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { SiteItem, SiteSection, SECTION_LABELS, formatDate, FALLBACK_IMAGE } from "@/lib/siteContent";
+import { SiteItem, SiteSection, SECTION_LABELS, formatDate, FALLBACK_IMAGE, isValidSlug, itemSlug, slugify } from "@/lib/siteContent";
 import { deleteContent, saveContent } from "@/lib/contentApi";
 import MediaPicker from "@/components/menecer/MediaPicker";
 
-type FieldKey = "title" | "subtitle" | "text" | "body" | "image" | "link" | "date" | "meta" | "order" | "status";
+type FieldKey =
+  | "title"
+  | "slug"
+  | "subtitle"
+  | "text"
+  | "body"
+  | "image"
+  | "link"
+  | "date"
+  | "meta"
+  | "order"
+  | "status";
 
+/** Slug yalnız detal səhifəsi olan bölmələrdə tələb olunur. */
 const SECTION_FIELDS: Record<SiteSection, FieldKey[]> = {
-  announcement: ["title", "subtitle", "text", "date", "link", "image", "order", "status"],
-  news: ["title", "subtitle", "text", "date", "link", "image", "order", "status"],
+  announcement: ["title", "slug", "subtitle", "text", "date", "link", "image", "order", "status"],
+  news: ["title", "slug", "subtitle", "text", "date", "link", "image", "order", "status"],
   membership: ["title", "subtitle", "text", "meta", "order", "status"],
-  project: ["title", "subtitle", "text", "meta", "link", "image", "order", "status"],
+  project: ["title", "slug", "subtitle", "text", "meta", "link", "image", "order", "status"],
   plan: ["title", "subtitle", "text", "meta", "order", "status"],
   about: ["title", "subtitle", "text", "body", "image", "link", "status"],
 };
 
 const FIELD_META: Record<FieldKey, { label: string; placeholder?: string; type: "text" | "textarea" | "long" }> = {
   title: { label: "Başlıq", type: "text", placeholder: "Qısa və aydın başlıq" },
+  slug: { label: "Slug (URL)", type: "text", placeholder: "gulchin-mirzeyeva" },
   subtitle: { label: "Alt başlıq / etiket", type: "text", placeholder: "Məs: Aktiv elan, 01, Sentyabr 2026" },
   text: { label: "Qısa mətn", type: "textarea", placeholder: "Kartda görünən 1–3 cümlə" },
   body: { label: "Ətraflı mətn", type: "long", placeholder: "Hər sətir ayrı abzas/kateqoriya kimi göstərilir" },
@@ -45,6 +58,7 @@ const FIELD_META: Record<FieldKey, { label: string; placeholder?: string; type: 
 
 const EMPTY: Partial<SiteItem> = {
   title: "",
+  slug: "",
   subtitle: "",
   text: "",
   body: "",
@@ -91,7 +105,9 @@ export default function ContentManager({ section, items, onSaved, onDeleted, not
     const q = query.trim().toLowerCase();
     if (!q) return sorted;
     return sorted.filter((item) =>
-      `${item.title} ${item.subtitle || ""} ${item.text || ""} ${item.meta || ""}`.toLowerCase().includes(q)
+      `${item.title} ${item.slug || ""} ${item.subtitle || ""} ${item.text || ""} ${item.meta || ""}`
+        .toLowerCase()
+        .includes(q)
     );
   }, [sorted, query]);
 
@@ -101,7 +117,8 @@ export default function ContentManager({ section, items, onSaved, onDeleted, not
   }, [section]);
 
   const openNew = () => setDraft({ ...EMPTY, sec: section, order: (sorted.at(-1)?.order ?? 0) + 1 });
-  const openEdit = (item: SiteItem) => setDraft({ ...item });
+  // Mövcud qeydlərdə slug yoxdursa, başlıqdan yaradılmış variantı göstəririk.
+  const openEdit = (item: SiteItem) => setDraft({ ...item, slug: item.slug || itemSlug(item) });
 
   const closeDialog = () => {
     setDraft(null);
@@ -117,10 +134,24 @@ export default function ContentManager({ section, items, onSaved, onDeleted, not
       return;
     }
 
+    const needsSlug = fields.includes("slug");
+    const slug = slugify(String(draft.slug || ""));
+    if (needsSlug) {
+      if (!String(draft.slug || "").trim()) {
+        notify("Slug tələb olunur — URL və axtarış üçün istifadə olunur.", "error");
+        return;
+      }
+      if (!isValidSlug(slug)) {
+        notify("Slug yalnız kiçik latın hərfləri, rəqəmlər və tirelərden ibarət olmalıdır.", "error");
+        return;
+      }
+    }
+
     setSaving(true);
     const isNew = !draft.id;
     const payload: Partial<SiteItem> = {
       ...draft,
+      ...(needsSlug ? { slug } : {}),
       sec: section,
       title,
       order: Number(draft.order) || 0,
@@ -305,6 +336,12 @@ export default function ContentManager({ section, items, onSaved, onDeleted, not
 
                 {item.text && <p className="mt-2 line-clamp-3 text-[11.5px] leading-relaxed text-slate-600">{item.text}</p>}
 
+                {fields.includes("slug") && (
+                  <p className="mt-2 truncate font-mono text-[10.5px] text-brand-700">
+                    /{item.slug || itemSlug(item)}
+                  </p>
+                )}
+
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-slate-500">
                   {item.date && <span>{formatDate(item.date)}</span>}
                   {item.meta && <span className="truncate">{item.meta}</span>}
@@ -382,7 +419,16 @@ export default function ContentManager({ section, items, onSaved, onDeleted, not
               <FieldGrid
                 fields={fields.filter((f) => f !== "status")}
                 value={draft}
-                onChange={(key, val) => setDraft({ ...draft, [key]: val })}
+                onChange={(key, val) => {
+                  const next: Partial<SiteItem> = { ...draft, [key]: val };
+                  // Başlıq yazılarkən slug avtomatik yenilənir — istifadəçi əl ilə dəyişənə qədər.
+                  if (key === "title") {
+                    const current = String(draft.slug || "").trim();
+                    const wasAuto = !current || current === slugify(String(draft.title || ""));
+                    if (wasAuto) next.slug = slugify(String(val));
+                  }
+                  setDraft(next);
+                }}
                 onPickImage={() => setPickerOpen(true)}
               />
 

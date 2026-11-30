@@ -36,17 +36,17 @@ export interface NavItem {
   children?: NavChild[];
 }
 
-/** Yeni menyu — 7 bölmə (brifin sayt xəritəsi). */
+/** Menyu — yeddi bölmə (AEİK.az sayt xəritəsi, düzəlişlər siyahısına uyğun). */
 export const NAV: NavItem[] = [
   {
     label: "Haqqımızda",
     href: "/haqqimizda",
     children: [
-      { label: "Missiya və status", href: "/haqqimizda#missiya", desc: "AEİK kimdir və nə edir" },
-      { label: "Komanda", href: "/haqqimizda#komanda", desc: "Komanda strukturu və profil formatı" },
-      { label: "10 000+ iştirakçı", href: "/haqqimizda#gosterici", desc: "Fəaliyyətin göstəriciləri" },
+      { label: "Qısa məlumat", href: "/haqqimizda", desc: "AEİK kimdir və nə edir" },
+      { label: "Missiya və status", href: "/haqqimizda#missiya", desc: "Proqramın statusu" },
+      { label: "Komandamız", href: "/komanda", desc: "Komanda üzvləri və rollar" },
       { label: "Hesabatlar", href: "/haqqimizda#hesabatlar", desc: "İllik fəaliyyət hesabatları" },
-      { label: "Könüllü / mentor ol", href: "/muraciet", desc: "Komandaya qoşul" },
+      { label: "Tədbirlərə keçid", href: "/tedbirler", desc: "Tədbir təqvimi" },
     ],
   },
   {
@@ -54,8 +54,6 @@ export const NAV: NavItem[] = [
     href: "/tedbirler",
     children: [
       { label: "Tədbir təqvimi", href: "/tedbirler#teqvim", desc: "Bütün tədbirlər və tarixlər" },
-      { label: "Onlayn qeydiyyat", href: "/tedbirler#qeydiyyat", desc: "Tədbirə qeydiyyat qaydası" },
-      { label: "Tezis göndər", href: "/tedbirler/tezis", desc: "Konfrans və forumlar üçün" },
       { label: "Arxiv və qalereya", href: "/tedbirler/arxiv", desc: "Keçmiş tədbirlər" },
     ],
   },
@@ -63,11 +61,14 @@ export const NAV: NavItem[] = [
     label: "Layihələr",
     href: "/layiheler",
     children: [
-      { label: "Beynəlxalq Elmi Forum", href: "/tedbirler/beynelxalq-elmi-forum" },
-      { label: "İnnovasiya Akseleratoru", href: "/tedbirler/innovasiya-startap-akseleratoru" },
-      { label: "BioPhysChem Camp", href: "/tedbirler/biophyschem-science-camp-hackathon" },
-      { label: "Science 1.0", href: "/tedbirler/science-1-0-genc-tedqiqatcilar-festivali" },
-      { label: "Forum və konfranslar", href: "/layiheler" },
+      { label: "Beynəlxalq Elmi Forum", href: "/layiheler/beynelxalq-elmi-forum" },
+      { label: "İnnovasiya və Startap Akseleratoru", href: "/layiheler/innovasiya-startap-akseleratoru" },
+      { label: "BioPhysChem Science Camp & Hackathon", href: "/layiheler/biophyschem-science-camp-hackathon" },
+      { label: "Science 1.0", href: "/layiheler/science-1-0-genc-tedqiqatcilar-festivali" },
+      { label: "Elmin Kimyası Forumu", href: "/layiheler/elmin-kimyasi-forumu" },
+      { label: "DNT Günü", href: "/layiheler/dnt-gunu" },
+      { label: "Bakı və Region Gənclərinin II Elmi Konfransı", href: "/layiheler/baki-ve-region-genclerinin-ii-elmi-konfransi" },
+      { label: "Master-klaslar", href: "/layiheler/genetik-oxu-yazma-master-klasi" },
     ],
   },
   {
@@ -86,9 +87,9 @@ export const NAV: NavItem[] = [
     href: "/elmi-imkanlar",
     children: [
       { label: "Laboratoriya xəritəsi", href: "/elmi-imkanlar#xerite" },
-      { label: "Bələdçilər və şablonlar", href: "/resurslar#beledciler" },
+      { label: "Bələdçilər və şablonlar", href: "/elmi-imkanlar#beledciler" },
       { label: "Akademik karyera", href: "/elmi-imkanlar#karyera" },
-      { label: "Bloq", href: "/resurslar#bloq" },
+      { label: "Bloq", href: "/elmi-imkanlar#bloq" },
     ],
   },
   {
@@ -108,8 +109,7 @@ export const NAV: NavItem[] = [
     children: [
       { label: "Xəbərlər", href: "/xeberler" },
       { label: "Elanlar", href: "/elanlar", desc: "Status nişanı ilə" },
-      { label: "Media haqqında", href: "/media" },
-      { label: "Fəaliyyət planı", href: "/#fealiyyet" },
+      { label: "Mediada biz", href: "/media" },
     ],
   },
 ];

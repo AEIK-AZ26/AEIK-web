@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { TeamMemberModel } from '@/models/TeamMember';
 import { requireEditor } from '@/lib/editorAuth';
+import { isValidTeamSlug, teamSlugValue } from '@/lib/team';
 
-const FIELDS = ['name', 'role', 'project', 'text', 'image', 'email', 'order', 'status'] as const;
+const FIELDS = ['slug', 'name', 'role', 'project', 'text', 'image', 'email', 'order', 'status'] as const;
 
 // PATCH /api/team/:id — redaktə (owner/admin)
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -25,6 +26,22 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const update: Record<string, unknown> = { ts: Date.now() };
   for (const field of FIELDS) {
     if (body[field] !== undefined) update[field] = body[field];
+  }
+
+  if (body.slug !== undefined) {
+    const slug = teamSlugValue(String(body.slug));
+    if (!isValidTeamSlug(slug)) {
+      return NextResponse.json(
+        { error: 'Slug yalnız kiçik latın hərfləri, rəqəmlər və tirelərden ibarət olmalıdır.' },
+        { status: 400 }
+      );
+    }
+
+    const clash = await TeamMemberModel.findOne({ slug, id: { $ne: params.id } }).lean();
+    if (clash) {
+      return NextResponse.json({ error: `“${slug}” slug-ı artıq istifadə olunur.` }, { status: 409 });
+    }
+    update.slug = slug;
   }
   if (typeof update.order === 'string') update.order = Number(update.order) || 0;
   if (update.status && update.status !== 'draft') update.status = 'published';

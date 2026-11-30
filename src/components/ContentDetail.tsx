@@ -61,7 +61,7 @@ export default function ContentDetail({ section, id }: ContentDetailProps) {
 
   const item = useMemo(() => {
     if (section === "about") return group[0];
-    return group.find((entry) => entry.id === id || itemSlug(entry) === id);
+    return group.find((entry) => entry.id === id || itemSlug(entry) === id || entry.detailSlug === id);
   }, [group, id, section]);
 
   const meta = META[section];

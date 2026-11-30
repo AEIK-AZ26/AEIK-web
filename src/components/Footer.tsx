@@ -33,7 +33,7 @@ const SERVICE_LINKS = [
 ];
 
 const JOIN_LINKS = [
-  { label: "Müraciət formu", href: "/muraciet" },
+  { label: "Müraciət et", href: "/muraciet" },
   { label: "Şəxsi kabinet", href: "/kabinet" },
   { label: "Tezis göndər", href: "/tedbirler/tezis" },
   { label: "Tərəfdaş ol", href: "/terefdaslar" },
@@ -86,7 +86,6 @@ export default function Footer() {
               <li>
                 <a href={`mailto:${CONTACT.journalEmail}`} className="inline-flex items-center gap-2 transition-colors hover:text-white">
                   <Mail size={13} className="text-[#B9ABEE]" /> {CONTACT.journalEmail}
-                  <span className="text-[10px] uppercase tracking-[0.1em] text-white/40">jurnal</span>
                 </a>
               </li>
               <li>

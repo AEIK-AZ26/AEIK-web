@@ -3,6 +3,7 @@ import {
   DEFAULT_DESIGN,
   sanitizeDesignColor,
   sanitizeElements,
+  sanitizeImageSource,
   sanitizeTheme,
 } from './certificateConfig';
 
@@ -35,6 +36,7 @@ export function publicCertificateProgram(doc: Record<string, any>) {
     accentColor: sanitizeDesignColor(doc.accentColor, DEFAULT_DESIGN.accentColor),
     logoUrl: cleanLogoUrl(doc.logoUrl),
     logoUrls: cleanLogoUrls(doc.logoUrls),
+    backgroundUrl: sanitizeImageSource(doc.backgroundUrl),
     elements: sanitizeElements(doc.elements),
   };
 }
@@ -47,6 +49,7 @@ export function designFromBody(body: Record<string, unknown>): CertificateDesign
     accentColor: sanitizeDesignColor(body.accentColor, DEFAULT_DESIGN.accentColor),
     logoUrl: cleanLogoUrl(body.logoUrl),
     logoUrls: cleanLogoUrls(body.logoUrls),
+    backgroundUrl: sanitizeImageSource(body.backgroundUrl),
     elements: sanitizeElements(body.elements),
   };
 }

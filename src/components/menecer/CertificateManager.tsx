@@ -37,6 +37,7 @@ import {
   CertificateProgram,
   CertificateTheme,
   DEFAULT_DESIGN,
+  DISTINCTION_DESIGN,
   DESIGN_HEIGHT,
   DESIGN_WIDTH,
   ElementKey,
@@ -55,7 +56,6 @@ import {
 
 const SAMPLE_NAME = "Aysel Məmmədova";
 const SAMPLE_CODE = "AEIK-2026-ABC123";
-const SAMPLE_GUESTS = ["Dr. Elvin Cəfərov", "Prof. Leyla Əliyeva"];
 /** Bir sertifikatda göstərilə bilən maksimum loqo sayı (server də 12 limiti tətbiq edir). */
 const MAX_LOGOS = 12;
 
@@ -88,6 +88,7 @@ interface Draft {
   accentColor: string;
   logoUrl: string;
   logoUrls: string[];
+  backgroundUrl: string;
   elements: CertificateElement[];
 }
 
@@ -107,6 +108,7 @@ const EMPTY: Draft = {
   accentColor: DEFAULT_DESIGN.accentColor,
   logoUrl: "",
   logoUrls: [],
+  backgroundUrl: "",
   elements: DEFAULT_DESIGN.elements.map((item) => ({ ...item })),
 };
 
@@ -125,7 +127,8 @@ function toDraft(program: AdminProgram): Draft {
     date: program.date,
     guests: [...(program.guests || [])],
     active: program.active,
-    theme: program.theme === "ribbon" ? "ribbon" : "classic",
+    theme:
+      program.theme === "ribbon" || program.theme === "distinction" ? program.theme : "classic",
     frameColor: program.frameColor || DEFAULT_DESIGN.frameColor,
     accentColor: program.accentColor || DEFAULT_DESIGN.accentColor,
     logoUrl: program.logoUrl || "",
@@ -135,6 +138,7 @@ function toDraft(program: AdminProgram): Draft {
         : program.logoUrl
           ? [program.logoUrl]
           : [],
+    backgroundUrl: program.backgroundUrl || "",
     elements: ensureGuestElements(
       (program.elements && program.elements.length ? program.elements : DEFAULT_DESIGN.elements).map((item) => ({
         ...item,
@@ -149,14 +153,15 @@ function programFromDraft(draft: Draft): CertificateProgram {
     slug: "preview",
     title: draft.title || "Tədbirin adı",
     date: draft.date,
-    guests: draft.guests.filter((guest) => guest.trim()).length
-      ? draft.guests.map((guest) => guest.trim()).filter(Boolean)
-      : SAMPLE_GUESTS,
+    // Önizləmədə yalnız həqiqi qonaqlar göstərilir — uydurma adlar sertifikatın
+    // ortasında görünüb redaktə/silmə imkanı olmayan mətn yaradırdı.
+    guests: draft.guests.map((guest) => guest.trim()).filter(Boolean),
     theme: draft.theme,
     frameColor: draft.frameColor,
     accentColor: draft.accentColor,
     logoUrl: draft.logoUrl,
     logoUrls: draft.logoUrls,
+    backgroundUrl: draft.backgroundUrl,
     elements: draft.elements,
   };
 }
@@ -178,7 +183,12 @@ export default function CertificateManager({
   const [guestInput, setGuestInput] = useState("");
   const [logoUrlInput, setLogoUrlInput] = useState("");
   const [logoLibraryOpen, setLogoLibraryOpen] = useState(false);
+  const [backgroundUrlInput, setBackgroundUrlInput] = useState("");
+  const [uploadingBackground, setUploadingBackground] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const backgroundFileRef = useRef<HTMLInputElement | null>(null);
+  const replaceLogoFileRef = useRef<HTMLInputElement | null>(null);
+  const replaceLogoIndexRef = useRef<number | null>(null);
 
   const mediaLibrary = useMemo(() => {
     const seen = new Set<string>();
@@ -307,6 +317,22 @@ export default function CertificateManager({
     });
   };
 
+  /** Fərqlənmə şablonu seçildikdə mətn, rəng və element yerləşməsi də tətbiq olunur. */
+  const selectTheme = (theme: CertificateTheme) => {
+    setDraft((current) => {
+      if (!current) return current;
+      if (theme !== "distinction") return { ...current, theme };
+      const guests = current.elements.filter((item) => isGuestKey(item.key) || item.key === "guests");
+      return {
+        ...current,
+        theme,
+        frameColor: DISTINCTION_DESIGN.frameColor,
+        accentColor: DISTINCTION_DESIGN.accentColor,
+        elements: [...DISTINCTION_DESIGN.elements.map((item) => ({ ...item })), ...guests],
+      };
+    });
+  };
+
   const updateElement = (key: ElementKey, patch: Partial<CertificateElement>) => {
     setDraft((current) =>
       current
@@ -335,6 +361,56 @@ export default function CertificateManager({
     notify(`${uploaded.length} şəkil yükləndi — loqo kimi əlavə olundu.`);
   };
 
+  /** Hər loqonu ayrıca dəyişdirmək üçün (sıra saxlanılır). */
+  const handleReplaceLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const index = replaceLogoIndexRef.current;
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    replaceLogoIndexRef.current = null;
+    if (!file || index === null) return;
+    setUploading(true);
+    const result = await uploadImage(file);
+    setUploading(false);
+    if (!result.ok || !result.url) {
+      notify(result.error || `${file.name} yüklənmədi.`, "error");
+      return;
+    }
+    const url = result.url;
+    setDraft((current) => {
+      if (!current) return current;
+      const next = current.logoUrls.map((item, i) => (i === index ? url : item));
+      return { ...current, logoUrls: next, logoUrl: next[0] || "" };
+    });
+    notify("Loqo dəyişdirildi.");
+  };
+
+  /** Sertifikatın fon şəklini yükləyir və “Öz şəkilim” temasını seçir. */
+  const handleBackgroundUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadingBackground(true);
+    const result = await uploadImage(file);
+    setUploadingBackground(false);
+    if (!result.ok || !result.url) {
+      notify(result.error || `${file.name} yüklənmədi.`, "error");
+      return;
+    }
+    const url = result.url;
+    setDraft((current) => (current ? { ...current, backgroundUrl: url, theme: "custom" } : current));
+    notify("Fon şəkli yükləndi — yazılar onun üzərinə çəkilir.");
+  };
+
+  const applyBackgroundUrl = () => {
+    const value = backgroundUrlInput.trim();
+    if (!/^(https?:\/\/\S+|\/[^\s]*)$/i.test(value)) {
+      notify("Düzgün şəkil linki yazın (https://... və ya /assets/...).", "error");
+      return;
+    }
+    setDraft((current) => (current ? { ...current, backgroundUrl: value, theme: "custom" } : current));
+    setBackgroundUrlInput("");
+  };
+
   const submit = async () => {
     if (!draft) return;
     if (draft.title.trim().length < 3) {
@@ -358,6 +434,7 @@ export default function CertificateManager({
         accentColor: draft.accentColor,
         logoUrl: draft.logoUrls[0] || "",
         logoUrls: draft.logoUrls,
+        backgroundUrl: draft.backgroundUrl,
         elements: draft.elements,
       };
 
@@ -471,11 +548,11 @@ export default function CertificateManager({
       <div className="flex items-start gap-2.5 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 text-[11.5px] leading-relaxed text-[#4E4768]">
         <Award size={16} className="mt-0.5 shrink-0 text-brand-600" />
         <div>
-          <p className="font-bold text-ink">Dizayn şəkil yükləmədən hazırlanır</p>
+          <p className="font-bold text-ink">Hazır şablon və ya öz fon şəkliniz</p>
           <p className="mt-1">
-            Sertifikatın haşiyəsi, başlığı və mətnləri kodla çəkilir. Redaktorda hər elementi siçanla sürüşdürə, X/Y
-            koordinatlarını dəyişə, şrift ölçüsünü, rəngini və mətnini redaktə edə bilərsiniz. Loqonu yükləyin, sonra
-            səhifəni aktiv edin — iştirakçı yalnız adını yazıb JPEG və ya PDF yükləyəcək.
+            Klassik, müasir və fərqlənmə şablonlarında haşiyə və mətnlər kodla çəkilir. “Öz şəkilim” temasında isə sizin
+            yüklədiyiniz şəkil tam fon olur, mətn və loqolar onun üzərinə çəkilir — yekun JPEG/PDF birləşmiş sənəd kimi
+            yaranır. Loqoları bir-bir yükləyə, redaktorda elementləri sürüşdürə bilərsiniz.
           </p>
         </div>
       </div>
@@ -661,16 +738,18 @@ export default function CertificateManager({
                     <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
                       Tema
                     </label>
-                    <div className="grid h-10 grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
                       {[
                         { value: "classic" as const, label: "Klassik" },
                         { value: "ribbon" as const, label: "Müasir" },
+                        { value: "distinction" as const, label: "Fərqlənmə" },
+                        { value: "custom" as const, label: "Öz şəkilim" },
                       ].map((theme) => (
                         <button
                           key={theme.value}
                           type="button"
-                          onClick={() => setDraft({ ...draft, theme: theme.value })}
-                          className={`rounded-lg text-[11px] font-semibold transition-colors ${
+                          onClick={() => selectTheme(theme.value)}
+                          className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
                             draft.theme === theme.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"
                           }`}
                         >
@@ -767,6 +846,13 @@ export default function CertificateManager({
                       onChange={handleLogoUpload}
                       className="hidden"
                     />
+                    <input
+                      ref={replaceLogoFileRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleReplaceLogoUpload}
+                      className="hidden"
+                    />
 
                     {draft.logoUrls.length > 0 ? (
                       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -804,6 +890,18 @@ export default function CertificateManager({
                                 </button>
                                 <button
                                   type="button"
+                                  onClick={() => {
+                                    replaceLogoIndexRef.current = index;
+                                    replaceLogoFileRef.current?.click();
+                                  }}
+                                  className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-brand-700"
+                                  aria-label="Loqonu dəyişdir"
+                                  title="Bu loqonu başqa şəkillə dəyişdir"
+                                >
+                                  <Upload size={11} />
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => removeLogo(url)}
                                   className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                                   aria-label="Loqonu sil"
@@ -822,9 +920,120 @@ export default function CertificateManager({
                     )}
 
                     <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
-                      Bir neçə loqo seçə bilərsiniz (maks. {MAX_LOGOS}) — sertifikatda yan-yana düzülür. #1 “Əsas” loqo
-                      sayılır və köhnə sahədə saxlanılır. Şəffaf PNG ən yaxşı nəticə verir.
+                      Loqoları bir-bir və ya birlikdə yükləyə bilərsiniz (maks. {MAX_LOGOS}); hər birini ayrıca
+                      dəyişdirmək, sırasını dəyişmək və silmək olar. Sertifikatda sıra ilə yan-yana düzülür — #1 “Əsas”
+                      loqo sayılır. Şəffaf PNG ən yaxşı nəticə verir.
                     </p>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                      Fon şəkli
+                    </label>
+                    {draft.theme !== "custom" && (
+                      <button
+                        type="button"
+                        onClick={() => selectTheme("custom")}
+                        className="text-[10px] font-bold text-brand-600 hover:text-brand-700"
+                      >
+                        Öz şəkilim stilini seç
+                      </button>
+                    )}
+                  </div>
+
+                  <div
+                    className={`rounded-xl border p-3 ${
+                      draft.theme === "custom" ? "border-brand-200 bg-brand-50/40" : "border-slate-200 bg-slate-50"
+                    }`}
+                  >
+                    {draft.theme !== "custom" ? (
+                      <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-slate-500">
+                        <ImagePlus size={11} className="mt-0.5 shrink-0" />
+                        Öz şəklinizi fon kimi istifadə etmək üçün “Öz şəkilim” temasını seçin — yazılar və loqolar
+                        şəklin üzərinə çəkilir, yekun JPEG/PDF birləşmiş formada yaranır.
+                      </p>
+                    ) : (
+                      <>
+                        {draft.backgroundUrl ? (
+                          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={draft.backgroundUrl} alt="Sertifikat fonu" className="h-28 w-full object-cover" />
+                            <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2 py-1.5">
+                              <span className="truncate text-[10px] text-slate-500">Fon şəkli seçildi</span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => backgroundFileRef.current?.click()}
+                                  disabled={uploadingBackground}
+                                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                                >
+                                  {uploadingBackground ? <Loader2 size={10} className="animate-spin" /> : <Upload size={10} />}
+                                  Dəyiş
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDraft({ ...draft, backgroundUrl: "" })}
+                                  className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  aria-label="Fon şəklini sil"
+                                >
+                                  <Trash2 size={11} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => backgroundFileRef.current?.click()}
+                            disabled={uploadingBackground}
+                            className="flex h-24 w-full flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-brand-200 bg-white text-[11px] font-semibold text-brand-700 transition-colors hover:border-brand-400 disabled:opacity-60"
+                          >
+                            {uploadingBackground ? (
+                              <Loader2 size={18} className="animate-spin" />
+                            ) : (
+                              <ImagePlus size={18} />
+                            )}
+                            {uploadingBackground ? "Yüklənir..." : "Fon şəklini yüklə (PNG / JPG)"}
+                          </button>
+                        )}
+
+                        <div className="mt-2 flex gap-2">
+                          <input
+                            value={backgroundUrlInput}
+                            onChange={(event) => setBackgroundUrlInput(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter") return;
+                              event.preventDefault();
+                              applyBackgroundUrl();
+                            }}
+                            placeholder="və ya şəkil linki: https://..."
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-700 outline-none focus:border-brand-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={applyBackgroundUrl}
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-white px-3 text-[11px] font-semibold text-brand-700 ring-1 ring-slate-200"
+                          >
+                            Tətbiq et
+                          </button>
+                        </div>
+
+                        <input
+                          ref={backgroundFileRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleBackgroundUpload}
+                          className="hidden"
+                        />
+
+                        <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+                          Tövsiyə: 2000×1414 (A4 üfüqi) ölçüdə şəkil. Şəkil nisbəti fərqlidirsə, mərkəzdən kəsilir.
+                          Mətn və loqolar bu şəklin üzərinə çəkilir.
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -1056,6 +1265,7 @@ function CertificateThumb({ program }: { program: AdminProgram }) {
     program.accentColor,
     program.logoUrl,
     (program.logoUrls || []).join("|"),
+    program.backgroundUrl,
     program.elements,
     program.guests?.join("|"),
   ]);
@@ -1080,6 +1290,7 @@ function CertificateEditor({
   const shellRef = useRef<HTMLDivElement | null>(null);
   const boxesRef = useRef<CertificateBoxes>({});
   const logosRef = useRef<HTMLImageElement[]>([]);
+  const backgroundRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{ key: ElementKey; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const logoUrlsKeyRef = useRef("");
   const [logoStatus, setLogoStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -1097,13 +1308,36 @@ function CertificateEditor({
       program,
       { name: SAMPLE_NAME, code: SAMPLE_CODE },
       logosRef.current,
-      { highlight: selected }
+      { highlight: selected, background: backgroundRef.current }
     );
   }, [program, selected]);
 
   useEffect(() => {
     paint();
   }, [paint]);
+
+  // “Öz şəkilim” temasında fon şəklini yükləyib önizləmədə göstəririk.
+  useEffect(() => {
+    const url = draft.theme === "custom" ? draft.backgroundUrl : "";
+    backgroundRef.current = null;
+    if (!url) {
+      paint();
+      return;
+    }
+    let cancelled = false;
+    loadCertificateImage(certificateImageProxy(url))
+      .then((image) => {
+        if (cancelled) return;
+        backgroundRef.current = image;
+        paint();
+      })
+      .catch(() => {
+        if (!cancelled) paint();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.backgroundUrl, draft.theme, paint]);
 
   useEffect(() => {
     const urls =

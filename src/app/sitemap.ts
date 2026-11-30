@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { DEFAULT_CONTENT, itemSlug } from "@/lib/siteContent";
+import { DEFAULT_TEAM } from "@/lib/team";
 import { EVENTS, SITE } from "@/data/brief";
 
 const BASE = SITE.url;
@@ -38,19 +39,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: path === "" ? 1 : 0.7,
   }));
 
+  // Hər layihənin tək səhifəsi var: /layiheler/<slug>.
   const events = EVENTS.map((event) => ({
-    url: `${BASE}/tedbirler/${event.slug}`,
+    url: `${BASE}/layiheler/${event.slug}`,
     lastModified: now,
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
+  const eventUrls = new Set(events.map((entry) => entry.url));
 
-  const content = DEFAULT_CONTENT.filter((item) => item.status !== "draft" && DETAIL_BASE[item.sec]).map((item) => ({
-    url: `${BASE}${DETAIL_BASE[item.sec]}/${itemSlug(item)}`,
-    lastModified: new Date(item.ts || now.getTime()),
-    changeFrequency: "yearly" as const,
+  const team = DEFAULT_TEAM.filter((member) => member.status !== "draft").map((member) => ({
+    url: `${BASE}/komanda/${member.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly" as const,
     priority: 0.5,
   }));
 
-  return [...staticPages, ...events, ...content];
+  const content = DEFAULT_CONTENT.filter((item) => item.status !== "draft" && DETAIL_BASE[item.sec])
+    .map((item) => ({
+      url: `${BASE}${DETAIL_BASE[item.sec]}/${itemSlug(item)}`,
+      lastModified: new Date(item.ts || now.getTime()),
+      changeFrequency: "yearly" as const,
+      priority: 0.5,
+    }))
+    .filter((entry) => !eventUrls.has(entry.url));
+
+  return [...staticPages, ...events, ...content, ...team];
 }

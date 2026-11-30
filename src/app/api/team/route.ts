@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { TeamMemberModel } from '@/models/TeamMember';
 import { requireEditor } from '@/lib/editorAuth';
-import { DEFAULT_TEAM } from '@/lib/team';
+import { DEFAULT_TEAM, isValidTeamSlug, teamSlugValue } from '@/lib/team';
 
-const FIELDS = ['name', 'role', 'project', 'text', 'image', 'email', 'order', 'status'] as const;
+const FIELDS = ['slug', 'name', 'role', 'project', 'text', 'image', 'email', 'order', 'status'] as const;
 
 function plain(doc: unknown): Record<string, any> {
   const result = { ...(doc as Record<string, any>) };
@@ -53,8 +53,16 @@ export async function GET(req: Request) {
       docs = await TeamMemberModel.find(filter).sort({ order: 1, ts: 1 }).lean();
     }
 
-    // Baza hələ doldurulmayıbsa, ictimai səhifə standart komandanı göstərir.
-    const data = docs.length ? docs.map(plain) : all ? [] : DEFAULT_TEAM.filter((member) => member.status !== 'draft');
+    // Köhnə qeydlərdə slug yoxdursa addan yaradılır.
+    const data = docs.length
+      ? docs.map((doc) => {
+          const item = plain(doc);
+          if (!item.slug) item.slug = teamSlugValue(item.name);
+          return item;
+        })
+      : all
+        ? []
+        : DEFAULT_TEAM.filter((member) => member.status !== 'draft');
 
     return NextResponse.json({ connected: true, data });
   } catch (error: any) {
@@ -83,6 +91,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Ad və soyad tələb olunur.' }, { status: 400 });
   }
 
+  const slug = teamSlugValue(String(body.slug || ''));
+  if (!String(body.slug || '').trim()) {
+    return NextResponse.json(
+      { error: 'Slug tələb olunur — profil ünvanı üçün istifadə olunur (məs: gulchin-mirzeyeva).' },
+      { status: 400 }
+    );
+  }
+  if (!isValidTeamSlug(slug)) {
+    return NextResponse.json(
+      { error: 'Slug yalnız kiçik latın hərfləri, rəqəmlər və tirelərden ibarət olmalıdır.' },
+      { status: 400 }
+    );
+  }
+
   const conn = await connectToDatabase();
   if (!conn) {
     return NextResponse.json({ error: 'Verilənlər bazası əlçatmazdır. Dəyişiklik yalnız brauzerdə saxlanıldı.' }, { status: 503 });
@@ -94,10 +116,16 @@ export async function POST(req: Request) {
         ? body.id.trim()
         : `team-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
+    const clash = await TeamMemberModel.findOne({ slug, id: { $ne: id } }).lean();
+    if (clash) {
+      return NextResponse.json({ error: `“${slug}” slug-ı artıq istifadə olunur.` }, { status: 409 });
+    }
+
     const doc = await TeamMemberModel.findOneAndUpdate(
       { id },
       {
         ...clean(body),
+        slug,
         name,
         id,
         status: body.status === 'draft' ? 'draft' : 'published',

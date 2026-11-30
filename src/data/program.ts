@@ -14,7 +14,7 @@ export const HERO = {
   title: ["Gələcəyi elmlə", "birlikdə quraq."],
   text: "Tədqiqatdan yeni ideyalara, ideyadan real layihəyə. Gənc tədqiqatçılar və innovatorlar üçün bilik, mentorluq və əməkdaşlıq imkanları.",
   primary: { label: "Tədbirləri kəşf et", href: "/tedbirler" },
-  secondary: { label: "Fəaliyyət planı", href: "#fealiyyet" },
+  secondary: { label: "Fəaliyyət planı", href: "/#fealiyyet" },
   period: "İyul 2026 — Mart 2027",
   motto: "Araşdırırıq. Yaradırıq. Dəyişirik.",
   scroll: "Proqramı kəşf et",
@@ -56,7 +56,7 @@ export const PROJECTS = {
       pill: "Yeni layihə təklifi",
       image: "/assets/pages/project-forum.jpg",
       eyebrow: "Beynəlxalq elmi əməkdaşlıq",
-      title: "Gənc Alimlərin Beynəlxalq Elmi Forumu",
+      title: "Beynəlxalq Elmi Forum",
       text: "Yerli və xarici gənc tədqiqatçılar üçün mühazirələr, poster sessiyaları və tematik panellər.",
       meta: "Əsas tədbir: Yanvar 2027",
       note: "Hazırlıq: İyul–Dekabr 2026 · Qiymətləndirmə: Fevral 2027",
@@ -228,6 +228,7 @@ export const CTA = {
   title: "Sənin ideyan gələcəyi dəyişə bilər.",
   text: "Araşdır, öyrən və elmi ideyanı böyütmək üçün yeni imkanları kəşf et.",
   button: "Layihələri kəşf et",
+  href: "/layiheler",
 };
 
 export const FOOTER = {

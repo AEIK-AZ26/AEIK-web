@@ -119,13 +119,10 @@ export default function HomePage() {
     .map((line) => line.replace(/^[-•]\s*/, "").trim())
     .filter(Boolean);
 
-  const heroAnnouncement = groups.announcement.find((item) => !isExpired(item)) || groups.announcement[0];
-  const stats = [
-    { value: String(groups.project.length), label: "Böyük layihə" },
-    { value: String(groups.plan.length), label: "Aylıq fəaliyyət planı" },
-    { value: String(groups.news.length), label: "Yayımlanmış xəbər" },
-    { value: String(groups.membership.length), label: "Üzvlük addımı" },
-  ];
+  // Yalnız tarixi keçməmiş elanlar aktiv siyahıda göstərilir.
+  const activeAnnouncements = groups.announcement.filter((item) => !isExpired(item));
+  const heroAnnouncement = activeAnnouncements[0];
+  const stats = [{ value: CONTACT.participants, label: "Fəaliyyətlərə qoşulan iştirakçı" }];
 
   return (
     <div className="min-h-screen bg-white text-ink">
@@ -249,16 +246,16 @@ export default function HomePage() {
       {/* ───────────────────────── STATS ───────────────────────── */}
       <section className="border-b border-[#F1EFF8] bg-white">
         <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-9 sm:grid-cols-4 lg:grid-cols-5 lg:gap-x-0 lg:py-11">
-            <Reveal className="col-span-2 sm:col-span-4 lg:col-span-1">
+          <div className="flex flex-col gap-6 py-9 sm:flex-row sm:items-center sm:justify-between lg:py-11">
+            <Reveal>
               <p className="text-[9.5px] font-bold uppercase leading-[1.9] tracking-[0.14em] text-[#4E4768] lg:text-[10px]">
                 Bir proqram.
                 <br />
                 Yeni imkanlar.
               </p>
             </Reveal>
-            {stats.map((stat, index) => (
-              <Reveal key={stat.label} delay={index * 70} className="lg:border-l lg:border-[#EDEAF7] lg:pl-7">
+            {stats.map((stat) => (
+              <Reveal key={stat.label} className="sm:text-right">
                 <div className="text-[30px] font-extrabold leading-none tracking-[-0.035em] text-ink lg:text-[38px]">
                   {stat.value}
                 </div>
@@ -317,11 +314,11 @@ export default function HomePage() {
               text="Müraciət, qeydiyyat və tədbir elanları — panelden idarə olunur."
             />
             <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#E4E0F2] bg-white px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-brand-700 sm:self-auto">
-              <Megaphone size={12} /> {groups.announcement.length} elan
+              <Megaphone size={12} /> {activeAnnouncements.length} aktiv elan
             </span>
           </Reveal>
 
-          <ContentCarousel variant="announcement" items={groups.announcement} className="mt-9" />
+          <ContentCarousel variant="announcement" items={activeAnnouncements} className="mt-9" />
         </div>
       </section>
 
@@ -619,7 +616,7 @@ export default function HomePage() {
                   <p className="mt-3 text-[12.5px] leading-relaxed text-[#5E5776] lg:text-[13.5px]">{CTA.text}</p>
                 </div>
                 <SectionLink
-                  href="#layiheler"
+                  href={CTA.href}
                   className="group inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-bold text-white transition-colors hover:bg-[#2E2552]"
                 >
                   {CTA.button}

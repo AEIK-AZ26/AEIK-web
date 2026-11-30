@@ -117,7 +117,7 @@ curl http://localhost:4000/api/v1/health
 | `MONGODB_DB` | yox | Baza adı (URI-də göstərilməyibsə) |
 | `JWT_SECRET` | bəli | Token imzalama açarı (uzun və təsadüfi) |
 | `CORS_ORIGINS` | yox | İcazəli origin-lər, vergüllə. Default: `https://aeik.vercel.app`, `http://localhost:3000` |
-| `IMGBB_API_KEY` | şəkil yükləmə üçün bəli | imgbb açarı (menecer paneli). Kodda fallback açar yoxdur — boş olsa `/api/upload` 503 qaytarır |
+| `IMGBB_API_KEY` | opsional | imgbb açarı (menecer paneli). Boş olduqda şəkillər MongoDB-də saxlanılır və `/api/media/<id>` ünvanı ilə verilir (maks. 3.5 MB) |
 | `NEXT_PUBLIC_APP_URL` | yox | Saytın tam ünvanı (canonical/OpenGraph üçün) |
 | `PORT` | yox | Lokal API portu (default `4000`) |
 

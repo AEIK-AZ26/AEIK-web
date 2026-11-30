@@ -119,7 +119,7 @@ export default function ContactPage() {
                   href="/muraciet"
                   className="inline-flex h-10 items-center justify-between rounded-xl bg-white px-3.5 text-[11.5px] font-bold text-ink transition-colors hover:text-brand-700"
                 >
-                  Müraciət formu <ArrowUpRight size={13} className="text-brand-600" />
+                  Müraciət et <ArrowUpRight size={13} className="text-brand-600" />
                 </Link>
                 <Link
                   href="/terefdaslar"
@@ -151,7 +151,7 @@ export default function ContactPage() {
 
       <PageCTA
         title="Komandaya qoşulmaq istəyirsiniz?"
-        text="Müraciət formunu doldurun — maraq sahənizə uyğun qrupa yönləndiriləcəksiniz."
+        text="Müraciət edin — maraq sahənizə uyğun qrupa yönləndiriləcəksiniz."
         href="/muraciet"
         label="Müraciət et"
       />

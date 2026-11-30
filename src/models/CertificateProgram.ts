@@ -28,6 +28,8 @@ export interface ICertificateProgram {
   accentColor: string;
   logoUrl: string;
   logoUrls: string[];
+  /** `custom` temasında tam fon kimi çəkilən şəkil. */
+  backgroundUrl?: string;
   elements: ICertificateElementDoc[];
   /** Köhnə versiyadan qalan sahə — yeni dizayn şablon şəkil istifadə etmir. */
   templateUrl?: string;
@@ -64,6 +66,7 @@ const CertificateProgramSchema = new Schema<ICertificateProgram>({
   accentColor: { type: String, default: '#2F5F9E' },
   logoUrl: { type: String, default: '' },
   logoUrls: { type: [String], default: [] },
+  backgroundUrl: { type: String, default: '' },
   elements: { type: [ElementSchema], default: [] },
   templateUrl: { type: String, default: '', required: false },
   ts: { type: Number, default: () => Date.now() },

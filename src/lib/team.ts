@@ -3,6 +3,8 @@ export type TeamStatus = 'published' | 'draft';
 /** Komanda üzvü — `/komanda` səhifəsindəki "Layihələri idarə edən komanda" kartları. */
 export interface TeamMember {
   id: string;
+  /** URL slug-ı — /komanda/<slug> (məs: gulchin-mirzeyeva). */
+  slug: string;
   name: string;
   role: string;
   project: string;
@@ -14,9 +16,37 @@ export interface TeamMember {
   ts: number;
 }
 
+const NAME_SLUG_MAP: Record<string, string> = {
+  ə: 'e',
+  ı: 'i',
+  ş: 'sh',
+  ç: 'ch',
+  ö: 'o',
+  ü: 'u',
+  ğ: 'g',
+};
+
+/** Ad-soyaddan URL slug-ı: "Gülçin Mirzayeva" → "gulchin-mirzeyeva". */
+export function teamSlugValue(name: string): string {
+  return String(name || '')
+    .toLowerCase()
+    // “İ” kiçik hərfə çevriləndə i + birləşdirici nöqtə (U+0307) yaranır.
+    .replace(/\u0307/g, '')
+    .replace(/[əışçöüğ]/g, (char) => NAME_SLUG_MAP[char] || char)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+/** Komanda slug-ı üçün eyni format qaydası. */
+export function isValidTeamSlug(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length >= 2 && value.length <= 80;
+}
+
 export const DEFAULT_TEAM: TeamMember[] = [
   {
     id: 'team-nerhiz',
+    slug: 'nerhiz-hacilli',
     name: 'Nərhiz Hacıllı',
     role: 'Layihə rəhbəri',
     project: 'Bakı və region gənclərinin II Elmi Konfransı',
@@ -29,6 +59,7 @@ export const DEFAULT_TEAM: TeamMember[] = [
   },
   {
     id: 'team-gulcin',
+    slug: 'gulchin-mirzeyeva',
     name: 'Gülçin Mirzayeva',
     role: 'Kimya Forumu üzrə rəhbər',
     project: 'Kimya Forumu',
@@ -41,6 +72,7 @@ export const DEFAULT_TEAM: TeamMember[] = [
   },
   {
     id: 'team-cavid',
+    slug: 'cavid-quluyev',
     name: 'Cavid Quluyev',
     role: 'DNT Günü üzrə rəhbər',
     project: 'DNT Günü',
@@ -53,6 +85,7 @@ export const DEFAULT_TEAM: TeamMember[] = [
   },
   {
     id: 'team-nergiz',
+    slug: 'nergiz-ismayilova',
     name: 'Nərgiz İsmayılova',
     role: 'DNT Günü üzrə koordinator',
     project: 'DNT Günü',

@@ -59,7 +59,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     body.frameColor !== undefined ||
     body.accentColor !== undefined ||
     body.logoUrl !== undefined ||
-    body.logoUrls !== undefined
+    body.logoUrls !== undefined ||
+    body.backgroundUrl !== undefined
   ) {
     Object.assign(update, designFromBody(body));
   }

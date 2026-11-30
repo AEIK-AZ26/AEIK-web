@@ -34,7 +34,7 @@ export default function OpportunitiesPage() {
       >
         <div className="mt-7 flex flex-wrap gap-2.5">
           <Link
-            href="/resurslar"
+            href="/elmi-imkanlar#beledciler"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-[12px] font-bold text-white transition-colors hover:bg-brand-700"
           >
             <BookOpen size={14} /> Bələdçilər
@@ -43,7 +43,7 @@ export default function OpportunitiesPage() {
             href="/muraciet"
             className="inline-flex h-11 items-center gap-2 rounded-full border border-white/80 bg-white/85 px-5 text-[12px] font-bold text-ink backdrop-blur transition-colors hover:border-brand-200 hover:text-brand-700"
           >
-            <Users size={14} /> Mentor ol
+            <Users size={14} /> Müraciət et
           </Link>
         </div>
       </PageHero>
@@ -116,7 +116,10 @@ export default function OpportunitiesPage() {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4 rounded-[22px] border border-[#EAE7F7] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          id="beledciler"
+          className="mt-6 flex scroll-mt-24 flex-col gap-4 rounded-[22px] border border-[#EAE7F7] bg-white p-6 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1EEFE] text-brand-600">
               <Compass size={18} />
@@ -134,6 +137,26 @@ export default function OpportunitiesPage() {
           >
             Resurslara keç <ArrowUpRight size={13} />
           </Link>
+        </div>
+      </Section>
+
+      <Section id="bloq" eyebrow="Bloq" title="Elm Kafe yazıları və tələbə təcrübəsi." tone="tint">
+        <p className="mt-3 max-w-[760px] text-[13px] leading-[1.8] text-[#5A5270]">
+          Elm Kafe açıq müzakirələrinin qeydləri, tələbə təcrübələri və qısa elmi yazılar bu bölmədə toplanır. Yazılar
+          hazırlandıqca dərc olunur; mövzu təklif edə və ya öz yazınızı göndərə bilərsiniz.
+        </p>
+        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[
+            { title: "Elm Kafe qeydləri", text: "Keçmiş açıq müzakirələrin əsas fikirləri və video yazıları.", status: "Yayım hazırlanır" },
+            { title: "Tələbə təcrübəsi", text: "Məqalə saatları, konfrans iştirakı və laboratoriya praktikası haqqında qeydlər.", status: "Yayım hazırlanır" },
+            { title: "Öz yazını göndər", text: "Qısa elmi-maarifləndirici yazı və ya bələdçi təklifi ilə bizə müraciət edin.", status: "Açıqdır" },
+          ].map((post) => (
+            <article key={post.title} className="flex h-full flex-col rounded-[20px] border border-[#EAE7F7] bg-white p-5">
+              <p className="text-[13px] font-extrabold leading-snug text-ink">{post.title}</p>
+              <p className="mt-2 text-[12px] leading-[1.7] text-[#5E5776]">{post.text}</p>
+              <p className="mt-auto pt-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8A83A0]">{post.status}</p>
+            </article>
+          ))}
         </div>
       </Section>
 

@@ -21,6 +21,10 @@ export interface SiteItem {
   status?: 'published' | 'draft';
   order?: number;
   meta?: string;
+  /** Menecer panelində daxil edilən URL slug-ı (elan, xəbər, layihə). */
+  slug?: string;
+  /** Layihə səhifəsinin vahid ünvanı (tədbir slug-ı ilə eyni olduqda). */
+  detailSlug?: string;
   ts: number;
 }
 
@@ -63,6 +67,7 @@ function fromProjects(): SiteItem[] {
   return published.map((item, index) => ({
     id: `seed-project-${index + 1}`,
     sec: 'project' as const,
+    detailSlug: item.id === 'forum' ? 'beynelxalq-elmi-forum' : item.id === 'startup' ? 'innovasiya-startap-akseleratoru' : undefined,
     title: item.title as string,
     subtitle: item.eyebrow as string,
     text: item.text as string,
@@ -119,7 +124,7 @@ export const DEFAULT_CONTENT: SiteItem[] = [
   {
     id: 'seed-announcement-2',
     sec: 'announcement',
-    title: 'İnnovasiya akseleratoruna komanda müraciətləri',
+    title: 'İnnovasiya və Startap Akseleratoruna komanda müraciətləri',
     subtitle: 'Yeni imkan',
     text: '4 aylıq mentorluq proqramı üçün 8–10 komanda seçiləcək. Müraciət formu açıqdır.',
     image: 'https://i.ibb.co/QvM3xPKT/aeik-project-startup.jpg',
@@ -213,6 +218,8 @@ export function slugify(value: string): string {
   return String(value || '')
     .trim()
     .toLowerCase()
+    // “İ” kiçik hərfə çevriləndə i + birləşdirici nöqtə (U+0307) yaranır.
+    .replace(/\u0307/g, '')
     .replace(/[əışçöüğ]/g, (char) => AZ_SLUG_MAP[char] || char)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -221,8 +228,15 @@ export function slugify(value: string): string {
 
 /** Kart/detal linki üçün oxunaqlı slug (boş başlıqda id-yə düşür). */
 export function itemSlug(item: SiteItem): string {
+  if (item.slug) return item.slug;
+  if (item.detailSlug) return item.detailSlug;
   const slug = slugify(item.title || '');
   return slug || item.id;
+}
+
+/** Slug formatı: kiçik latın hərfləri, rəqəmlər və tək tirelər. */
+export function isValidSlug(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length >= 2 && value.length <= 80;
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Instagram,
   Linkedin,
+  LogIn,
   Mail,
   Menu,
   Phone,
@@ -118,7 +119,7 @@ export default function Navbar() {
               />
             </Link>
 
-            <nav className="hidden items-center gap-1 lg:flex xl:gap-2">
+            <nav className="hidden items-center gap-1 xl:flex 2xl:gap-2">
               {NAV.map((link) => {
                 const active = isActive(link, pathname);
                 return (
@@ -139,7 +140,7 @@ export default function Navbar() {
                       onClick={() => setMenu(null)}
                       aria-expanded={link.children ? menu === link.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[12px] transition-all duration-300 xl:px-3 ${
+                      className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[12px] transition-all duration-300 xl:px-2 2xl:px-3 ${
                         active ? "font-semibold text-brand-600" : "font-medium text-[#413A5F] hover:text-brand-600"
                       }`}
                     >
@@ -199,6 +200,12 @@ export default function Navbar() {
 
             <div className="flex items-center gap-2">
               <Link
+                href="/elaqe"
+                className="hidden h-9 items-center rounded-full px-3 text-[11px] font-semibold text-[#413A5F] transition-colors hover:text-brand-700 xl:inline-flex"
+              >
+                Əlaqə
+              </Link>
+              <Link
                 href="/sertifikat"
                 className="hidden h-9 items-center gap-1.5 rounded-full border border-[#E4E0F2] px-3 text-[11px] font-semibold text-[#413A5F] transition-colors hover:border-brand-200 hover:text-brand-700 xl:inline-flex"
               >
@@ -206,17 +213,27 @@ export default function Navbar() {
               </Link>
               <Link
                 href="/login"
-                className="group hidden h-9 items-center gap-1.5 rounded-full bg-brand-600 px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-700 lg:inline-flex"
+                className="group hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-700 xl:inline-flex"
               >
                 Daxil ol
-                <ArrowUpRight size={13} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight size={13} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+              {/* Mobil header: Daxil ol — düymə kimi (mətn kimi deyil) */}
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                aria-label="Daxil ol"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-white shadow-[0_10px_22px_-16px_rgba(101,82,245,0.95)] transition-colors hover:bg-brand-700 max-[339px]:px-2.5 xl:hidden"
+              >
+                <LogIn size={13} />
+                <span className="max-[339px]:hidden">Daxil ol</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-label="Menyu"
                 aria-expanded={open}
-                className="rounded-xl p-2 text-ink transition-colors hover:bg-brand-50 lg:hidden"
+                className="rounded-xl p-2 text-ink transition-colors hover:bg-brand-50 xl:hidden"
               >
                 {open ? <X size={20} /> : <Menu size={20} />}
               </button>
@@ -224,7 +241,7 @@ export default function Navbar() {
           </div>
 
           {open && (
-            <div className="max-h-[calc(100vh-90px)] overflow-y-auto border-t border-[#F0EEF8] bg-white px-4 pb-6 pt-2 lg:hidden lg:rounded-b-[22px]">
+            <div className="max-h-[calc(100vh-90px)] overflow-y-auto border-t border-[#F0EEF8] bg-white px-4 pb-6 pt-2 xl:hidden xl:rounded-b-[22px]">
               <nav className="flex flex-col">
                 {NAV.map((link) => {
                   const active = isActive(link, pathname);
@@ -285,11 +302,18 @@ export default function Navbar() {
 
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-600 text-[12.5px] font-bold text-white shadow-[0_16px_30px_-20px_rgba(101,82,245,0.95)] transition-colors hover:bg-brand-700 sm:col-span-2"
+                >
+                  <LogIn size={15} /> Daxil ol
+                </Link>
+                <Link
                   href="/muraciet"
                   onClick={() => setOpen(false)}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#E4E0F2] text-[12px] font-semibold text-ink"
                 >
-                  Müraciət formu
+                  Müraciət et
                 </Link>
                 <Link
                   href="/sertifikat"
@@ -307,6 +331,9 @@ export default function Navbar() {
                 <a href={CONTACT.phoneHref} className="inline-flex items-center gap-2">
                   <Phone size={13} className="text-brand-600" /> {CONTACT.phone}
                 </a>
+                <Link href="/elaqe" onClick={() => setOpen(false)} className="inline-flex items-center gap-2">
+                  <ArrowUpRight size={13} className="text-brand-600" /> Əlaqə səhifəsi
+                </Link>
                 <div className="mt-1 flex items-center gap-3">
                   <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-brand-600">
                     <Instagram size={15} />
@@ -314,9 +341,6 @@ export default function Navbar() {
                   <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="text-brand-600">
                     <Linkedin size={15} />
                   </a>
-                  <Link href="/login" onClick={() => setOpen(false)} className="ml-auto text-[11px] font-bold uppercase tracking-[0.1em] text-brand-700">
-                    Daxil ol
-                  </Link>
                 </div>
               </div>
             </div>

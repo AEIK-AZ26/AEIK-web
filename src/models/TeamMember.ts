@@ -3,6 +3,7 @@ import mongoose, { Schema, Model } from 'mongoose';
 /** `/komanda` səhifəsinin layihə rəhbərləri — menecer panelindən idarə olunur. */
 export interface ITeamMember {
   id: string;
+  slug: string;
   name: string;
   role: string;
   project: string;
@@ -16,6 +17,7 @@ export interface ITeamMember {
 
 const TeamMemberSchema = new Schema<ITeamMember>({
   id: { type: String, required: true, unique: true },
+  slug: { type: String, default: '' },
   name: { type: String, required: true, trim: true },
   role: { type: String, default: '' },
   project: { type: String, default: '' },

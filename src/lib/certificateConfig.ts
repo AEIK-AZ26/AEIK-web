@@ -7,7 +7,7 @@
 export const DESIGN_WIDTH = 2000;
 export const DESIGN_HEIGHT = 1414;
 
-export type CertificateTheme = "classic" | "ribbon";
+export type CertificateTheme = "classic" | "ribbon" | "distinction" | "custom";
 
 /** Bir sertifikata əlavə oluna bilən maksimum qonaq (və uyğun qonaq elementi). */
 export const GUESTS_MAX = 30;
@@ -106,6 +106,11 @@ export interface CertificateDesign {
   logoUrl: string;
   /** Sertifikatda göstərilən bütün loqo şəkillərinin URL-ləri. */
   logoUrls: string[];
+  /**
+   * `custom` temasında tam fon kimi çəkilən şəkil. Yazılar və loqolar
+   * həmin şəklin üzərinə çəkilir — yekun JPEG/PDF belə yaranır.
+   */
+  backgroundUrl: string;
   elements: CertificateElement[];
 }
 
@@ -274,7 +279,145 @@ export const DEFAULT_DESIGN: CertificateDesign = {
   accentColor: "#2F5F9E",
   logoUrl: "",
   logoUrls: [],
+  backgroundUrl: "",
   elements: BASE_ELEMENT_KEYS.map((key) => ({ ...DEFAULT_ELEMENTS[key] })),
+};
+
+/**
+ * “Fərqlənmə sertifikatı” şablonu — qızıl ornamentli haşiyə, serif başlıq,
+ * qızıl ad və mərkəzdə imza bloku. Şablon seçildikdə mətnlər də tətbiq olunur.
+ */
+export const DISTINCTION_BODY =
+  "“Bir Könüllü” Tələbələrin Əməkdaşlığı İctimai Birliyinin “Elm və İnnovasiya” proqramı çərçivəsində {date} tarixində təşkil olunan “{event}” üzrə nəzəri və praktiki məşğələlərdə yüksək akademik nailiyyətlər göstərdiyinə, elmi tədqiqat və icmal yazılması prosesində xüsusi fəallıq nümayiş etdirdiyinə görə proqramın iştirakçısı adına təqdim olunur.";
+
+export const DISTINCTION_ELEMENTS: Record<BaseElementKey, CertificateElement> = {
+  organizer: element({
+    key: "organizer",
+    text: DEFAULT_ORGANIZER,
+    x: 50,
+    y: 8,
+    size: 30,
+    color: "#5A5348",
+    weight: 600,
+    align: "center",
+    letterSpacing: 2,
+    lineHeight: 1.4,
+    visible: false,
+  }),
+  title: element({
+    key: "title",
+    text: "FƏRQLƏNMƏ SERTİFİKATI",
+    x: 50,
+    y: 31,
+    size: 96,
+    color: "#3F3B34",
+    weight: 400,
+    align: "center",
+    letterSpacing: 9,
+    lineHeight: 1.15,
+    visible: true,
+  }),
+  name: element({
+    key: "name",
+    text: "{name}",
+    x: 50,
+    y: 40.5,
+    size: 102,
+    color: "#B08D46",
+    weight: 600,
+    align: "center",
+    letterSpacing: 3,
+    lineHeight: 1.15,
+    visible: true,
+  }),
+  body: element({
+    key: "body",
+    text: DISTINCTION_BODY,
+    x: 50,
+    y: 55.5,
+    size: 27,
+    color: "#3D3A34",
+    weight: 400,
+    align: "center",
+    letterSpacing: 0.2,
+    lineHeight: 1.62,
+    visible: true,
+  }),
+  date: element({
+    key: "date",
+    text: "{date}",
+    x: 50,
+    y: 66,
+    size: 22,
+    color: "#7A7264",
+    weight: 500,
+    align: "center",
+    letterSpacing: 0.6,
+    lineHeight: 1.2,
+    visible: false,
+  }),
+  logo: element({
+    key: "logo",
+    text: "",
+    x: 50,
+    y: 15,
+    size: 96,
+    color: "#3F3B34",
+    weight: 400,
+    align: "center",
+    letterSpacing: 0,
+    lineHeight: 1,
+    visible: true,
+  }),
+  sigLeft: element({
+    key: "sigLeft",
+    text: "Cavid Quluyev\n“Bir Könüllü” İB —\n“Elm və İnnovasiya” proqram rəhbəri",
+    x: 50,
+    y: 84.5,
+    size: 22,
+    color: "#2E2A24",
+    weight: 600,
+    align: "center",
+    letterSpacing: 0.1,
+    lineHeight: 1.55,
+    visible: true,
+  }),
+  sigRight: element({
+    key: "sigRight",
+    text: "Azərbaycan Elm və İnnovasiya Könüllüləri\nGənclər Təşkilatının Həmtəşəkkilçisi:",
+    x: 74,
+    y: 86.5,
+    size: 22,
+    color: "#3F3B34",
+    weight: 600,
+    align: "center",
+    letterSpacing: 0.2,
+    lineHeight: 1.5,
+    visible: false,
+  }),
+  code: element({
+    key: "code",
+    text: "№{code}",
+    x: 92,
+    y: 94.5,
+    size: 19,
+    color: "#6E6657",
+    weight: 500,
+    align: "right",
+    letterSpacing: 0.4,
+    lineHeight: 1.2,
+    visible: true,
+  }),
+};
+
+export const DISTINCTION_DESIGN: CertificateDesign = {
+  theme: "distinction",
+  frameColor: "#C1A052",
+  accentColor: "#B08D46",
+  logoUrl: "",
+  logoUrls: [],
+  backgroundUrl: "",
+  elements: BASE_ELEMENT_KEYS.map((key) => ({ ...DISTINCTION_ELEMENTS[key] })),
 };
 
 const MONTHS = [
@@ -456,7 +599,16 @@ export function certificateFileBase(name: string): string {
 }
 
 export function sanitizeTheme(value: unknown): CertificateTheme {
-  return value === "ribbon" ? "ribbon" : "classic";
+  if (value === "ribbon") return "ribbon";
+  if (value === "distinction") return "distinction";
+  if (value === "custom") return "custom";
+  return "classic";
+}
+
+/** Yalnız http(s) və sayt daxili (/assets, /api/media) şəkil mənbələri qəbul edilir. */
+export function sanitizeImageSource(value: unknown): string {
+  const url = String(value || "").trim();
+  return /^(https?:\/\/\S+|\/[^\s]*)$/i.test(url) ? url.slice(0, 500) : "";
 }
 
 export function sanitizeDesignColor(value: unknown, fallback: string): string {

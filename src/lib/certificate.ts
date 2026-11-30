@@ -200,6 +200,161 @@ function drawRibbonFrame(ctx: CanvasRenderingContext2D, program: CertificateProg
   ctx.strokeRect(88, 88, DESIGN_WIDTH - 176, DESIGN_HEIGHT - 176);
 }
 
+/**
+ * “Öz şəkilim” teması: yüklənən şəkil sertifikatın tam fonuna yerləşdirilir
+ * (nisbət saxlanılaraq mərkəzdən kəsilir), bütün yazılar onun üzərinə çəkilir.
+ */
+function drawCustomBackground(ctx: CanvasRenderingContext2D, image: HTMLImageElement | null) {
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT);
+
+  if (!image || !image.naturalWidth || !image.naturalHeight) {
+    // Fon hələ yüklənməyib — redaktorda boş səhifə göstərilir.
+    ctx.save();
+    ctx.strokeStyle = "#D9D5E8";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([16, 12]);
+    ctx.strokeRect(48, 48, DESIGN_WIDTH - 96, DESIGN_HEIGHT - 96);
+    ctx.restore();
+    return;
+  }
+
+  const ratio = Math.max(DESIGN_WIDTH / image.naturalWidth, DESIGN_HEIGHT / image.naturalHeight);
+  const width = image.naturalWidth * ratio;
+  const height = image.naturalHeight * ratio;
+  ctx.drawImage(image, (DESIGN_WIDTH - width) / 2, (DESIGN_HEIGHT - height) / 2, width, height);
+}
+
+/** Qızıl ornamentli “Fərqlənmə sertifikatı” çərçivəsi. */
+function distinctionLattice(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  if (typeof document === "undefined") return null;
+  const tile = document.createElement("canvas");
+  tile.width = 46;
+  tile.height = 46;
+  const paint = tile.getContext("2d");
+  if (!paint) return null;
+
+  paint.fillStyle = "#FFFDF6";
+  paint.fillRect(0, 0, 46, 46);
+
+  paint.strokeStyle = "#C6A253";
+  paint.lineWidth = 1.5;
+  paint.beginPath();
+  paint.moveTo(-2, 23);
+  paint.lineTo(23, -2);
+  paint.moveTo(23, 48);
+  paint.lineTo(48, 23);
+  paint.moveTo(-2, 23);
+  paint.lineTo(23, 48);
+  paint.moveTo(23, -2);
+  paint.lineTo(48, 23);
+  paint.stroke();
+
+  paint.fillStyle = "#C6A253";
+  for (const [cx, cy, radius] of [
+    [23, 23, 2.1],
+    [0, 0, 1.7],
+    [46, 46, 1.7],
+    [46, 0, 1.2],
+    [0, 46, 1.2],
+  ] as const) {
+    paint.beginPath();
+    paint.arc(cx, cy, radius, 0, Math.PI * 2);
+    paint.fill();
+  }
+
+  return ctx.createPattern(tile, "repeat");
+}
+
+function drawDistinctionFrame(ctx: CanvasRenderingContext2D, program: CertificateProgram) {
+  const gold = isHex(program.frameColor) ? program.frameColor : "#C1A052";
+  const deepGold = isHex(program.accentColor) ? program.accentColor : "#B08D46";
+  const border = 118;
+  const inner = 168;
+
+  // Kağız
+  ctx.fillStyle = "#FFFDF6";
+  ctx.fillRect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT);
+
+  // Haşiyə boyunca qızıl relyef naxışı
+  const lattice = distinctionLattice(ctx);
+  if (lattice) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT);
+    ctx.rect(border, border, DESIGN_WIDTH - border * 2, DESIGN_HEIGHT - border * 2);
+    ctx.clip("evenodd");
+    ctx.fillStyle = lattice;
+    ctx.fillRect(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT);
+    ctx.restore();
+  }
+
+  // Haşiyə xətləri
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(7, 7, DESIGN_WIDTH - 14, DESIGN_HEIGHT - 14);
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(border - 7, border - 7, DESIGN_WIDTH - (border - 7) * 2, DESIGN_HEIGHT - (border - 7) * 2);
+
+  // Məzmun sahəsi
+  ctx.fillStyle = "#FFFDF9";
+  ctx.fillRect(border, border, DESIGN_WIDTH - border * 2, DESIGN_HEIGHT - border * 2);
+
+  // Daxili ikiqat qızıl çərçivə
+  ctx.strokeStyle = deepGold;
+  ctx.lineWidth = 3.4;
+  ctx.strokeRect(inner, inner, DESIGN_WIDTH - inner * 2, DESIGN_HEIGHT - inner * 2);
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(inner + 13, inner + 13, DESIGN_WIDTH - (inner + 13) * 2, DESIGN_HEIGHT - (inner + 13) * 2);
+  ctx.globalAlpha = 1;
+
+  // Künc rombları
+  ctx.fillStyle = deepGold;
+  for (const [cx, cy] of [
+    [inner, inner],
+    [DESIGN_WIDTH - inner, inner],
+    [inner, DESIGN_HEIGHT - inner],
+    [DESIGN_WIDTH - inner, DESIGN_HEIGHT - inner],
+  ] as const) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-9, -9, 18, 18);
+    ctx.restore();
+  }
+
+  // Mərkəzdə zərif guilloche medalyonu
+  const cx = DESIGN_WIDTH / 2;
+  const cy = DESIGN_HEIGHT * 0.55;
+  ctx.save();
+  ctx.strokeStyle = "rgba(96,96,96,0.11)";
+  ctx.lineWidth = 1;
+  for (let layer = 0; layer < 16; layer += 1) {
+    const base = 150 + layer * 13;
+    ctx.beginPath();
+    for (let angle = 0; angle <= Math.PI * 2 + 0.02; angle += 0.02) {
+      const radius = base + Math.sin(angle * 9 + layer * 0.2) * 9 + Math.cos(angle * 3) * 6;
+      const px = cx + Math.cos(angle) * radius;
+      const py = cy + Math.sin(angle) * radius * 0.94;
+      if (angle === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(96,96,96,0.08)";
+  for (let index = 0; index < 64; index += 1) {
+    const angle = (Math.PI * 2 * index) / 64;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * 132, cy + Math.sin(angle) * 124);
+    ctx.lineTo(cx + Math.cos(angle) * 340, cy + Math.sin(angle) * 320);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 interface ElementRenderOptions {
   program: CertificateProgram;
   data: CertificateData;
@@ -217,9 +372,9 @@ function drawTextElement(
   const cy = (el.y / 100) * DESIGN_HEIGHT;
   const maxWidth =
     el.key === "body"
-      ? DESIGN_WIDTH * 0.7
+      ? DESIGN_WIDTH * (theme === "distinction" ? 0.74 : 0.7)
       : el.key === "sigLeft" || el.key === "sigRight"
-        ? DESIGN_WIDTH * 0.27
+        ? DESIGN_WIDTH * (theme === "distinction" ? 0.36 : 0.27)
         : DESIGN_WIDTH * 0.84;
 
   ctx.save();
@@ -230,7 +385,13 @@ function drawTextElement(
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${el.letterSpacing}px`;
   }
 
-  const font = (size: number) => `${el.weight} ${size}px Manrope, Arial, sans-serif`;
+  const font = (size: number) => {
+    const useSerif =
+      theme === "distinction" &&
+      (el.key === "title" || el.key === "name" || el.key === "sigLeft" || el.key === "sigRight");
+    const family = useSerif ? 'Georgia, "Times New Roman", "DejaVu Serif", serif' : "Manrope, Arial, sans-serif";
+    return `${el.weight} ${size}px ${family}`;
+  };
   let size = el.size;
   ctx.font = font(size);
   let lines = wrapText(ctx, text, maxWidth);
@@ -268,8 +429,8 @@ function drawTextElement(
     ctx.fillText(line, drawX, top + lineHeight / 2 + index * lineHeight);
   });
 
-  // İmza sətirləri
-  if (el.key === "sigLeft" || el.key === "sigRight") {
+  // İmza sətirləri (Fərqlənmə şablonunda imza bloku xəttsizdir)
+  if ((el.key === "sigLeft" || el.key === "sigRight") && theme !== "distinction") {
     const width = Math.min(Math.max(widest + 30, DESIGN_WIDTH * 0.19), DESIGN_WIDTH * 0.29);
     const lineY = top - 26;
     ctx.globalAlpha = 0.55;
@@ -283,7 +444,7 @@ function drawTextElement(
   }
 
   // Ad altındakı xətt (klassik temada uclarda nöqtələrlə)
-  if (el.key === "name") {
+  if (el.key === "name" && theme !== "distinction") {
     const accent = isHex(program.accentColor) ? program.accentColor : "#2F5F9E";
     const width = Math.min(Math.max(widest + 70, 240), DESIGN_WIDTH * 0.86);
     const lineY = top + blockHeight + 26;
@@ -346,7 +507,7 @@ export function paintCertificate(
   program: CertificateProgram,
   data: CertificateData,
   logos: HTMLImageElement[] = [],
-  options: { scale?: number; highlight?: ElementKey | null } = {}
+  options: { scale?: number; highlight?: ElementKey | null; background?: HTMLImageElement | null } = {}
 ): CertificateBoxes {
   const scale = Math.max(0.25, Math.min(4, options.scale || 1));
   canvas.width = Math.round(DESIGN_WIDTH * scale);
@@ -362,9 +523,18 @@ export function paintCertificate(
     program.elements && program.elements.length ? program.elements : sanitizeElements(DEFAULT_DESIGN.elements),
     (program.guests || []).length
   );
-  const theme = program.theme === "ribbon" ? "ribbon" : "classic";
+  const theme =
+    program.theme === "ribbon"
+      ? "ribbon"
+      : program.theme === "distinction"
+        ? "distinction"
+        : program.theme === "custom"
+          ? "custom"
+          : "classic";
 
-  if (theme === "ribbon") drawRibbonFrame(ctx, program);
+  if (theme === "custom") drawCustomBackground(ctx, options.background || null);
+  else if (theme === "ribbon") drawRibbonFrame(ctx, program);
+  else if (theme === "distinction") drawDistinctionFrame(ctx, program);
   else drawClassicFrame(ctx, program);
 
   const renderOptions: ElementRenderOptions = { program, data, logos, theme };
@@ -452,7 +622,16 @@ export async function renderCertificate(
     }
   }
 
-  return paintCertificate(canvas, program, data, logos, { scale: options.scale });
+  let background: HTMLImageElement | null = null;
+  if (program.theme === "custom" && program.backgroundUrl) {
+    try {
+      background = await loadCertificateImage(certificateImageProxy(program.backgroundUrl));
+    } catch {
+      /* fon yüklənməsə boş səhifə ilə davam edilir */
+    }
+  }
+
+  return paintCertificate(canvas, program, data, logos, { scale: options.scale, background });
 }
 
 /** Canvas-ı yüksək keyfiyyətli JPEG kimi yükləyir. */

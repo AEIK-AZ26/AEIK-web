@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { SiteContentModel, SiteSection } from '@/models/SiteContent';
 import { requireEditor } from '@/lib/editorAuth';
-import { DEFAULT_CONTENT, SiteItem } from '@/lib/siteContent';
+import { DEFAULT_CONTENT, SiteItem, isValidSlug, slugify } from '@/lib/siteContent';
 
 const SECTIONS: SiteSection[] = ['announcement', 'news', 'membership', 'project', 'about', 'plan'];
+/** Detal səhifəsi olan bölmələr — burada slug məcburidir. */
+const SLUG_SECTIONS: SiteSection[] = ['announcement', 'news', 'project'];
 const FIELDS: (keyof SiteItem)[] = [
-  'title', 'subtitle', 'text', 'body', 'image', 'link', 'date', 'status', 'order', 'meta',
+  'title', 'slug', 'subtitle', 'text', 'body', 'image', 'link', 'date', 'status', 'order', 'meta',
 ];
 
 function clean(body: Record<string, unknown>) {
@@ -88,6 +90,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Başlıq tələb olunur.' }, { status: 400 });
   }
 
+  const needsSlug = SLUG_SECTIONS.includes(sec);
+  const slug = slugify(String(body.slug || ''));
+  if (needsSlug) {
+    if (!String(body.slug || '').trim()) {
+      return NextResponse.json(
+        { error: 'Slug tələb olunur — URL və axtarış üçün istifadə olunur (məs: gulchin-mirzeyeva).' },
+        { status: 400 }
+      );
+    }
+    if (!isValidSlug(slug)) {
+      return NextResponse.json(
+        { error: 'Slug yalnız kiçik latın hərfləri, rəqəmlər və tirelərden ibarət olmalıdır (məs: elm-kafe-2026).' },
+        { status: 400 }
+      );
+    }
+  }
+
   const conn = await connectToDatabase();
   if (!conn) {
     return NextResponse.json(
@@ -97,6 +116,13 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (needsSlug) {
+      const clash = await SiteContentModel.findOne({ sec, slug }).lean();
+      if (clash) {
+        return NextResponse.json({ error: `“${slug}” slug-ı bu bölmədə artıq istifadə olunur.` }, { status: 409 });
+      }
+    }
+
     const id =
       typeof body.id === 'string' && body.id.trim()
         ? body.id.trim()
@@ -106,6 +132,7 @@ export async function POST(req: Request) {
       { id },
       {
         ...clean(body),
+        ...(needsSlug ? { slug } : {}),
         id,
         sec,
         status: body.status === 'draft' ? 'draft' : 'published',
