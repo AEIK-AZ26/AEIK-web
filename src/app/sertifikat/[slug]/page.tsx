@@ -230,20 +230,24 @@ export default function EventCertificatePage({ params }: { params: { slug: strin
         title={program.title}
         text="Yalnız adınızı yazın — sertifikat avtomatik hazırlanacaq. Sonra JPEG və ya PDF kimi yükləyə bilərsiniz."
       >
-        <div className="mt-6 flex flex-wrap items-center gap-2.5">
+        <div className="mt-6 inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/80 bg-white/85 px-4 py-2.5 text-[11px] font-bold text-ink backdrop-blur sm:px-5 sm:py-3">
           {program.date && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-3 py-1.5 text-[10.5px] font-bold text-ink backdrop-blur">
-              <CalendarDays size={12} className="text-brand-600" /> {formatCertificateDate(program.date)}
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays size={13} className="text-brand-600" /> {formatCertificateDate(program.date)}
             </span>
           )}
-          {program.guests.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-3 py-1.5 text-[10.5px] font-bold text-ink backdrop-blur">
-              <Users size={12} className="text-brand-600" /> {program.guests.length} qonaq
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10.5px] font-bold text-emerald-700">
-            <CheckCircle2 size={12} /> Aktiv
+          {program.date && <span className="hidden h-3.5 w-px bg-[#DCD7EF] sm:block" />}
+          <span className="inline-flex items-center gap-1.5 text-emerald-700">
+            <CheckCircle2 size={13} /> Aktiv
           </span>
+          {program.guests.length > 0 && (
+            <>
+              <span className="hidden h-3.5 w-px bg-[#DCD7EF] sm:block" />
+              <span className="inline-flex items-center gap-1.5">
+                <Users size={13} className="text-brand-600" /> {program.guests.length} qonaq
+              </span>
+            </>
+          )}
         </div>
       </PageHero>
 
