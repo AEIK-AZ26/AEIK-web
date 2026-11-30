@@ -3,7 +3,6 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { CertificateProgramModel } from '@/models/CertificateProgram';
 import { CertificateModel } from '@/models/Certificate';
 import { requireEditor } from '@/lib/editorAuth';
-import { DEFAULT_DESIGN } from '@/lib/certificateConfig';
 import { designFromBody, publicCertificateProgram } from '@/lib/certificateProgramServer';
 
 const AZ_MAP: Record<string, string> = {
@@ -36,7 +35,13 @@ function parseGuests(value: unknown): string[] {
 }
 
 function plain(doc: unknown): Record<string, any> {
-  const result = { ...(doc as Record<string, any>) };
+  // Mongoose sənədi birbaşa spread etdikdə sahələr əvəzinə daxili `$__`/`_doc`
+  // obyektləri qayıdırdı — əvvəlcə sadə obyektə çeviririk.
+  const source =
+    doc && typeof (doc as { toObject?: () => unknown }).toObject === "function"
+      ? (doc as { toObject: () => unknown }).toObject()
+      : doc;
+  const result = { ...(source as Record<string, any>) };
   delete result._id;
   delete result.__v;
   return result;
@@ -122,7 +127,9 @@ export async function POST(req: Request) {
       slug = `${base}-${suffix}`;
     }
 
-    const design = body.elements ? designFromBody(body) : { ...DEFAULT_DESIGN };
+    // Dizayn həmişə gövdədən oxunur: `elements` göndərilməsə belə, seçilmiş
+    // tema və fon şəkli (custom) itməməlidir.
+    const design = designFromBody(body);
 
     const doc = await CertificateProgramModel.create({
       id: `cert-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,

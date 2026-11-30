@@ -6,7 +6,13 @@ import { requireEditor } from '@/lib/editorAuth';
 import { designFromBody, publicCertificateProgram } from '@/lib/certificateProgramServer';
 
 function plain(doc: unknown): Record<string, any> {
-  const result = { ...(doc as Record<string, any>) };
+  // Mongoose sənədi birbaşa spread etdikdə sahələr əvəzinə daxili `$__`/`_doc`
+  // obyektləri qayıdırdı — əvvəlcə sadə obyektə çeviririk.
+  const source =
+    doc && typeof (doc as { toObject?: () => unknown }).toObject === "function"
+      ? (doc as { toObject: () => unknown }).toObject()
+      : doc;
+  const result = { ...(source as Record<string, any>) };
   delete result._id;
   delete result.__v;
   return result;

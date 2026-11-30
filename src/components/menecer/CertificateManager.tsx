@@ -127,8 +127,12 @@ function toDraft(program: AdminProgram): Draft {
     date: program.date,
     guests: [...(program.guests || [])],
     active: program.active,
+    // `custom` (öz fon şəkli) teması da saxlanmalıdır — əks halda redaktəni
+    // yenidən açanda fon itirdi və şablon “classic”ə qayıdırdı.
     theme:
-      program.theme === "ribbon" || program.theme === "distinction" ? program.theme : "classic",
+      program.theme === "ribbon" || program.theme === "distinction" || program.theme === "custom"
+        ? program.theme
+        : "classic",
     frameColor: program.frameColor || DEFAULT_DESIGN.frameColor,
     accentColor: program.accentColor || DEFAULT_DESIGN.accentColor,
     logoUrl: program.logoUrl || "",
