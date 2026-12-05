@@ -11,6 +11,7 @@ export interface ISiteContent {
   text?: string;
   body?: string;
   image?: string;
+  images?: string[];
   link?: string;
   date?: string;
   status: 'published' | 'draft';
@@ -32,6 +33,7 @@ const SiteContentSchema = new Schema<ISiteContent>({
   text: { type: String, default: '' },
   body: { type: String, default: '' },
   image: { type: String, default: '' },
+  images: { type: [String], default: undefined },
   link: { type: String, default: '' },
   date: { type: String, default: '' },
   status: { type: String, enum: ['published', 'draft'], default: 'published' },

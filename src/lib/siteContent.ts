@@ -16,6 +16,8 @@ export interface SiteItem {
   text?: string;
   body?: string;
   image?: string;
+  /** Karusel paylaşımları üçün əlavə şəkillər (ilk şəkil `image`-dədir). */
+  images?: string[];
   link?: string;
   date?: string;
   status?: 'published' | 'draft';

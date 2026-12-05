@@ -5,7 +5,7 @@ import { requireEditor } from '@/lib/editorAuth';
 import { isValidSlug, slugify } from '@/lib/siteContent';
 
 const FIELDS = [
-  'title', 'slug', 'subtitle', 'text', 'body', 'image', 'link', 'date', 'status', 'order', 'meta',
+  'title', 'slug', 'subtitle', 'text', 'body', 'image', 'images', 'link', 'date', 'status', 'order', 'meta',
 ] as const;
 
 // PATCH /api/content/:id — redaktə (owner/admin)

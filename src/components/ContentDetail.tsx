@@ -76,6 +76,11 @@ export default function ContentDetail({ section, id }: ContentDetailProps) {
       .filter(Boolean);
   }, [item]);
 
+  const gallery = useMemo(
+    () => (item?.images || []).filter((src) => src && src !== item?.image),
+    [item]
+  );
+
   const related = useMemo(
     () => group.filter((entry) => entry.id !== item?.id).slice(0, 3),
     [group, item]
@@ -159,6 +164,29 @@ export default function ContentDetail({ section, id }: ContentDetailProps) {
                       }}
                     />
                   </div>
+
+                  {gallery.length > 0 && (
+                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {gallery.map((src, index) => (
+                        <div
+                          key={`${index}-${src.slice(-12)}`}
+                          className="relative aspect-[4/3] overflow-hidden rounded-[16px] bg-[#EFECFA]"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={src}
+                            alt={`${item.title} — ${index + 2}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                            onError={(event) => {
+                              const node = event.currentTarget as HTMLImageElement;
+                              node.style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="mt-8 space-y-4">
                     {paragraphs.length ? (

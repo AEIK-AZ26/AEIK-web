@@ -8,7 +8,7 @@ const SECTIONS: SiteSection[] = ['announcement', 'news', 'membership', 'project'
 /** Detal səhifəsi olan bölmələr — burada slug məcburidir. */
 const SLUG_SECTIONS: SiteSection[] = ['announcement', 'news', 'project'];
 const FIELDS: (keyof SiteItem)[] = [
-  'title', 'slug', 'subtitle', 'text', 'body', 'image', 'link', 'date', 'status', 'order', 'meta',
+  'title', 'slug', 'subtitle', 'text', 'body', 'image', 'images', 'link', 'date', 'status', 'order', 'meta',
 ];
 
 function clean(body: Record<string, unknown>) {
