@@ -275,18 +275,18 @@ export default function HomePage() {
                     {leadNews.subtitle ? ` · ${leadNews.subtitle}` : ""}
                   </p>
                   <h3 className="mt-2 font-display text-[22px] font-semibold leading-[1.3] text-navy group-hover:underline">{leadNews.title}</h3>
-                  {leadNews.text && <p className="mt-3 text-[16px] leading-[1.6] text-muted">{leadNews.text}</p>}
+                  {leadNews.text && <p className="mt-3 line-clamp-4 text-[16px] leading-[1.6] text-muted">{leadNews.text}</p>}
                 </div>
               </Link>
             )}
             <ul className="mt-2 divide-y divide-line">
-              {otherNews.slice(0, 3).map((item) => (
+              {otherNews.slice(0, 4).map((item) => (
                 <li key={item.id}>
                   <Link href={detailHref(item)} className="group grid grid-cols-1 gap-1 py-5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
                     <span className="text-[14px] text-muted">{formatDate(item.date)}</span>
                     <span>
                       <span className="block text-[17px] font-semibold leading-snug text-navy group-hover:underline">{item.title}</span>
-                      {item.text && <span className="mt-1 block text-[15px] leading-[1.55] text-muted">{item.text}</span>}
+                      {item.text && <span className="mt-1 line-clamp-2 text-[15px] leading-[1.55] text-muted">{item.text}</span>}
                     </span>
                   </Link>
                 </li>
