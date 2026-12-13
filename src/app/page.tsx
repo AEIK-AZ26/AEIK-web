@@ -2,7 +2,18 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, BookOpen, CalendarDays, ChevronRight, FileText, MapPin, UserPlus } from "lucide-react";
+import {
+  BadgeCheck,
+  BookOpen,
+  ChevronRight,
+  FileText,
+  FlaskConical,
+  GraduationCap,
+  MapPin,
+  Presentation,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -12,17 +23,20 @@ import {
   FALLBACK_IMAGE,
   SiteItem,
   cleanImage,
+  excerpt,
   fetchSiteContent,
   formatDate,
   groupContent,
   isExpired,
 } from "@/lib/siteContent";
+import { DEFAULT_TEAM, TeamMember, teamSlugValue } from "@/lib/team";
 import { HERO } from "@/data/program";
 import { ABOUT, CONTACT, EVENTS, JOURNAL } from "@/data/brief";
 
 /* ───────────────────────── köməkçilər ───────────────────────── */
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+const MONTHS_SHORT = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
 
 /** "Dekabr 2026" → { month: 11, year: 2026 }. Tanınmırsa null. */
 function parseMonth(label?: string): { month: number; year: number } | null {
@@ -32,6 +46,13 @@ function parseMonth(label?: string): { month: number; year: number } | null {
   if (!match) return null;
   const month = MONTHS.indexOf(match[1]);
   return month === -1 ? null : { month, year: Number(match[2]) };
+}
+
+/** "2026-12-15" → { day: "15", month: "Dek" } */
+function dateParts(value?: string) {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || "");
+  if (!iso) return null;
+  return { day: String(Number(iso[3])), month: MONTHS_SHORT[Number(iso[2]) - 1] || "", year: iso[1] };
 }
 
 function MediaImage({ src, alt, className = "" }: { src?: string; alt: string; className?: string }) {
@@ -51,31 +72,37 @@ function MediaImage({ src, alt, className = "" }: { src?: string; alt: string; c
 }
 
 const shell = "mx-auto w-full max-w-[1320px] px-5 sm:px-6 lg:px-8";
+const section = "py-16 lg:py-24";
 
-/** Rəsmi bölmə başlığı: solda tünd göy xətt, sağda "hamısı" keçidi. */
-function SectionTitle({
+function SectionHeader({
   title,
   text,
   href,
   linkLabel,
+  dark = false,
 }: {
   title: string;
   text?: string;
   href?: string;
   linkLabel?: string;
+  dark?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
-      <div className="max-w-[720px]">
-        <h2 className="border-l-4 border-navy pl-4 font-display text-[26px] font-semibold leading-[1.2] text-navy sm:text-[32px]">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="max-w-[680px]">
+        <span aria-hidden className={`block h-[3px] w-12 ${dark ? "bg-white" : "bg-navy"}`} />
+        <h2 className={`mt-5 font-display text-[30px] font-semibold leading-[1.15] sm:text-[38px] ${dark ? "text-white" : "text-navy"}`}>
           {title}
         </h2>
-        {text && <p className="mt-3 pl-5 text-[16px] leading-[1.6] text-muted">{text}</p>}
+        {text && <p className={`mt-4 text-[16.5px] leading-[1.65] ${dark ? "text-white/75" : "text-muted"}`}>{text}</p>}
       </div>
       {href && linkLabel && (
-        <Link href={href} className="inline-flex shrink-0 items-center gap-1 pl-5 text-[15px] font-semibold text-navy-600 hover:underline sm:pl-0">
-          {linkLabel}
-          <ChevronRight size={16} />
+        <Link
+          href={href}
+          className={`group inline-flex shrink-0 items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-white" : "text-navy-600"}`}
+        >
+          <span className="border-b border-current pb-0.5">{linkLabel}</span>
+          <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>
@@ -83,6 +110,12 @@ function SectionTitle({
 }
 
 const STATUS_LABEL: Record<string, string> = { open: "Qeydiyyat açıqdır", soon: "Tezliklə", closed: "Başa çatıb" };
+
+function eventStatus(event: (typeof EVENTS)[number]) {
+  if (event.thesis) return { label: "Tezis qəbulu açıqdır", open: true };
+  if (event.registration) return { label: "Qeydiyyat açıqdır", open: true };
+  return { label: STATUS_LABEL[event.status] || "Tezliklə", open: false };
+}
 
 /* ───────────────────────── fəaliyyət planı ───────────────────────── */
 
@@ -105,12 +138,9 @@ function ProgramPlan({ months }: { months: SiteItem[] }) {
   if (!months.length) return null;
 
   return (
-    <div className="mt-8">
-      <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="Fəaliyyət planının ayları">
-        <div
-          className="grid min-w-[760px] border border-line bg-white"
-          style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}
-        >
+    <div className="mt-10 bg-white shadow-[0_1px_2px_rgba(23,33,77,0.06),0_8px_24px_-12px_rgba(23,33,77,0.12)]">
+      <div className="overflow-x-auto" role="tablist" aria-label="Fəaliyyət planının ayları">
+        <div className="grid min-w-[760px] border-b border-line" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
           {months.map((item, index) => {
             const value = parsed[index];
             const isCurrent = index === currentIndex;
@@ -125,15 +155,14 @@ function ProgramPlan({ months }: { months: SiteItem[] }) {
                 aria-selected={isActive}
                 aria-controls="plan-panel"
                 onClick={() => setSelected(index)}
-                className={`flex flex-col items-start border-r border-line px-3 py-3.5 text-left transition-colors last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-600 ${
-                  isActive ? "bg-navy text-white" : "hover:bg-navy-50"
+                className={`relative flex flex-col items-start px-4 py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-600 ${
+                  isActive ? "bg-navy-50" : "hover:bg-navy-50/60"
                 }`}
               >
-                <span className={`text-[15px] font-semibold ${isActive ? "text-white" : isPast ? "text-[#8A90A6]" : "text-navy"}`}>{monthName}</span>
-                <span className={`text-[13px] ${isActive ? "text-white/70" : "text-[#8A90A6]"}`}>{year}</span>
-                <span className={`mt-2 text-[12.5px] font-medium ${isActive ? "text-white/85" : "text-muted"}`}>
-                  {isCurrent ? "Cari ay" : isPast ? "Keçib" : " "}
-                </span>
+                <span aria-hidden className={`absolute inset-x-0 bottom-[-1px] h-[3px] ${isActive ? "bg-navy" : "bg-transparent"}`} />
+                <span className={`text-[15px] font-semibold ${isPast && !isActive ? "text-[#8A90A6]" : "text-navy"}`}>{monthName}</span>
+                <span className="text-[13px] text-[#8A90A6]">{year}</span>
+                {isCurrent && <span className="mt-2 rounded-[2px] bg-navy px-1.5 py-0.5 text-[11.5px] font-semibold text-white">Cari ay</span>}
               </button>
             );
           })}
@@ -141,11 +170,11 @@ function ProgramPlan({ months }: { months: SiteItem[] }) {
       </div>
 
       {active && (
-        <div id="plan-panel" role="tabpanel" aria-live="polite" className="grid gap-2 border-x border-b border-line bg-white px-6 py-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-8">
+        <div id="plan-panel" role="tabpanel" aria-live="polite" className="grid gap-2 px-6 py-7 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-10 sm:px-8">
           <p className="text-[14px] font-semibold text-navy-600">{active.subtitle}</p>
           <div className="max-w-[720px]">
-            <h3 className="font-display text-[21px] font-semibold leading-[1.3] text-navy">{active.title}</h3>
-            {active.text && <p className="mt-2 text-[16px] leading-[1.6] text-muted">{active.text}</p>}
+            <h3 className="font-display text-[22px] font-semibold leading-[1.3] text-navy">{active.title}</h3>
+            {active.text && <p className="mt-2 text-[16px] leading-[1.65] text-muted">{active.text}</p>}
             {active.meta && <p className="mt-3 text-[14px] text-muted">{active.meta}</p>}
           </div>
         </div>
@@ -158,12 +187,20 @@ function ProgramPlan({ months }: { months: SiteItem[] }) {
 
 export default function HomePage() {
   const [content, setContent] = useState<SiteItem[]>(DEFAULT_CONTENT);
+  const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM);
 
   useEffect(() => {
     let cancelled = false;
     fetchSiteContent().then((res) => {
       if (!cancelled) setContent(res.items);
     });
+    fetch("/api/team", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        const data = Array.isArray(json?.data) ? (json.data as TeamMember[]) : [];
+        if (!cancelled && data.length) setTeam(data.filter((m) => m.status !== "draft"));
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -173,32 +210,57 @@ export default function HomePage() {
 
   // Yalnız tarixi keçməmiş elanlar aktiv siyahıda göstərilir.
   const activeAnnouncements = groups.announcement.filter((item) => !isExpired(item));
+  const recentAnnouncements = activeAnnouncements.length ? activeAnnouncements : groups.announcement;
   const [leadNews, ...otherNews] = groups.news;
 
-  const quickLinks = [
-    { icon: FileText, title: "Tezis göndər", text: "Konfrans və forumlara tezis təqdimatı", href: "/tedbirler/tezis" },
-    { icon: BookOpen, title: "AEİK Jurnalı", text: "Elmi icmalların DOI ilə nəşri", href: "/jurnal" },
-    { icon: BadgeCheck, title: "Sertifikatı yoxla", text: "İştirak sertifikatının həqiqiliyi", href: "/sertifikat" },
-    { icon: UserPlus, title: "Üzvlük müraciəti", text: "Könüllü komandaya qoşulmaq", href: "/muraciet" },
+  const nextEvent = EVENTS.find((event) => event.thesis || event.registration) || EVENTS[0];
+  const openIssue = JOURNAL.calendar.find((row) => !/bağlan/i.test(row.submission)) || JOURNAL.calendar[0];
+
+  const highlights = [
+    activeAnnouncements[0] && {
+      label: "Aktual elan",
+      title: activeAnnouncements[0].title,
+      meta: activeAnnouncements[0].date ? `Son tarix: ${formatDate(activeAnnouncements[0].date)}` : activeAnnouncements[0].meta || "",
+      href: detailHref(activeAnnouncements[0]),
+    },
+    nextEvent && {
+      label: "Növbəti tədbir",
+      title: nextEvent.title,
+      meta: nextEvent.dateNote,
+      href: `/layiheler/${nextEvent.slug}`,
+    },
+    openIssue && {
+      label: "AEİK Jurnalı",
+      title: `${openIssue.issue}: icmal qəbulu`,
+      meta: openIssue.submission,
+      href: "/jurnal",
+    },
+  ].filter(Boolean) as { label: string; title: string; meta: string; href: string }[];
+
+  const facts = [
+    { value: CONTACT.participants, label: "iştirakçı tədbir və proqramlarımıza qoşulub" },
+    { value: String(EVENTS.length), label: "elmi tədbir və layihə cari təqvimdədir" },
+    { value: String(JOURNAL.calendar.length), label: "jurnal buraxılışı 2026–2027 üçün planlaşdırılıb" },
+    { value: "9 ay", label: `davamlı fəaliyyət dövrü: ${HERO.period}` },
   ];
 
   const directions = [
-    ...ABOUT.what.map((item) => ({
-      ...item,
-      href: item.title === "AEİK Jurnalı" ? "/jurnal" : item.title === "Böyük tədbirlər" ? "/tedbirler" : "/haqqimizda",
-    })),
+    { icon: Presentation, title: ABOUT.what[0].title, text: ABOUT.what[0].text, href: "/haqqimizda" },
+    { icon: FlaskConical, title: ABOUT.what[1].title, text: ABOUT.what[1].text, href: "/tedbirler" },
+    { icon: BookOpen, title: ABOUT.what[2].title, text: ABOUT.what[2].text, href: "/jurnal" },
     {
+      icon: GraduationCap,
       title: "Elmi imkanlar",
       text: "Laboratoriyalar xəritəsi, akademik karyera, beynəlxalq təqaüdlər və mentor görüşləri üzrə bələdçilər.",
       href: "/elmi-imkanlar",
     },
   ];
 
-  const facts = [
-    { value: CONTACT.participants, label: "iştirakçı AEİK fəaliyyətlərinə qoşulub" },
-    { value: String(EVENTS.length), label: "elmi tədbir və layihə təqvimdədir" },
-    { value: String(JOURNAL.calendar.length), label: "jurnal buraxılışı 2026–2027 üçün planlaşdırılıb" },
-    { value: "9 ay", label: `fəaliyyət planı: ${HERO.period}` },
+  const services = [
+    { icon: FileText, title: "Tezis göndər", href: "/tedbirler/tezis" },
+    { icon: BookOpen, title: "İcmal təqdim et", href: "/jurnal#icmal" },
+    { icon: BadgeCheck, title: "Sertifikatı yoxla", href: "/sertifikat" },
+    { icon: UserPlus, title: "Üzvlük müraciəti", href: "/muraciet" },
   ];
 
   return (
@@ -206,250 +268,293 @@ export default function HomePage() {
       <Navbar />
 
       {/* ───────────────────────── HERO ───────────────────────── */}
-      <section className="border-b border-line bg-navy">
-        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 lg:min-h-[520px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <div className="flex flex-col justify-center px-5 py-12 sm:px-6 lg:py-16 lg:pl-[max(2rem,calc((min(100vw,1600px)-1320px)/2+2rem))] lg:pr-14">
-            <p className="text-[15px] font-medium text-white/70">Elmi-tədqiqat yönümlü qeyri-hökumət təşkilatı</p>
-            <h1 className="mt-4 font-display text-[34px] font-semibold leading-[1.15] text-white sm:text-[44px] lg:text-[48px]">
+      <section className="relative isolate overflow-hidden bg-navy">
+        <MediaImage
+          src="/assets/pages/about-lab-clean.jpg"
+          alt=""
+          className="absolute inset-0 -z-20 object-[70%_center]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#17214D_0%,rgba(23,33,77,0.94)_38%,rgba(23,33,77,0.55)_68%,rgba(23,33,77,0.25)_100%)] max-lg:bg-[rgba(23,33,77,0.86)]"
+        />
+
+        <div className={`${shell} pb-10 pt-16 sm:pt-20 lg:pb-14 lg:pt-28`}>
+          <div className="max-w-[660px]">
+            <p className="flex items-center gap-3 text-[15px] font-medium text-white/80">
+              <span aria-hidden className="h-px w-8 bg-white/60" />
               Azərbaycan Elm və İnnovasiya Könüllüləri
+            </p>
+            <h1 className="mt-6 font-display text-[38px] font-semibold leading-[1.1] text-white sm:text-[50px] lg:text-[58px]">
+              Gənc tədqiqatçılar üçün elmi əməkdaşlıq platforması
             </h1>
-            <p className="mt-5 max-w-[540px] text-[17px] leading-[1.65] text-white/85">{ABOUT.intro}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <p className="mt-6 max-w-[560px] text-[17.5px] leading-[1.7] text-white/85">
+              Tələbə və gənc alimləri elmi tədbirlər, mentorluq, nəşr və tədqiqat layihələri vasitəsilə bir araya gətiririk.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 href="/haqqimizda"
-                className="inline-flex h-12 items-center rounded-[3px] bg-white px-6 text-[15px] font-semibold text-navy transition-colors hover:bg-navy-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-[52px] items-center rounded-[2px] bg-white px-7 text-[15.5px] font-semibold text-navy transition-colors hover:bg-navy-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Təşkilat haqqında
               </Link>
               <Link
                 href="/tedbirler"
-                className="inline-flex h-12 items-center rounded-[3px] border border-white/50 px-6 text-[15px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-[52px] items-center rounded-[2px] border border-white/60 px-7 text-[15.5px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Tədbir təqvimi
               </Link>
             </div>
           </div>
-          <div className="relative min-h-[260px] sm:min-h-[360px] lg:min-h-0">
-            <MediaImage src="/assets/pages/about-lab-clean.jpg" alt="Laboratoriyada iki gənc tədqiqatçı optik qurğu üzərində işləyir" className="absolute inset-0" />
-          </div>
-        </div>
-      </section>
 
-      {/* ───────────────────────── QUICK ACCESS ───────────────────────── */}
-      <section aria-label="Tez keçidlər" className="border-b border-line bg-white">
-        <div className={shell}>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            {quickLinks.map(({ icon: Icon, title, text, href }, index) => (
-              <li
-                key={title}
-                className={`border-line ${index > 0 ? "border-t sm:border-t-0" : ""} ${index >= 2 ? "sm:border-t lg:border-t-0" : ""} ${
-                  index > 0 ? "lg:border-l" : ""
-                } ${index % 2 === 1 ? "sm:border-l" : ""}`}
-              >
-                <Link href={href} className={`group flex items-start gap-4 py-6 ${index % 2 === 1 ? "sm:pl-6" : ""} ${index > 0 ? "lg:pl-6" : ""}`}>
-                  <Icon size={26} strokeWidth={1.6} className="mt-0.5 shrink-0 text-navy-600" />
-                  <span>
-                    <span className="block text-[16px] font-bold text-navy group-hover:underline">{title}</span>
-                    <span className="mt-1 block text-[14px] leading-snug text-muted">{text}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ───────────────────────── NEWS + ANNOUNCEMENTS ───────────────────────── */}
-      <section id="xeberler" className="scroll-mt-24 bg-navy-50 py-14 lg:py-20">
-        <div className={`${shell} grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10`}>
-          <div>
-            <SectionTitle title="Xəbərlər" href="/xeberler" linkLabel="Bütün xəbərlər" />
-            {leadNews && (
-              <Link href={detailHref(leadNews)} className="group mt-8 grid grid-cols-1 gap-6 border border-line bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:p-5">
-                <div className="aspect-[16/10] overflow-hidden bg-line">
-                  <MediaImage src={leadNews.image} alt={leadNews.title} />
-                </div>
-                <div className="flex flex-col">
-                  <p className="text-[14px] text-muted">
-                    {formatDate(leadNews.date)}
-                    {leadNews.subtitle ? ` · ${leadNews.subtitle}` : ""}
-                  </p>
-                  <h3 className="mt-2 font-display text-[22px] font-semibold leading-[1.3] text-navy group-hover:underline">{leadNews.title}</h3>
-                  {leadNews.text && <p className="mt-3 line-clamp-4 text-[16px] leading-[1.6] text-muted">{leadNews.text}</p>}
-                </div>
-              </Link>
-            )}
-            <ul className="mt-2 divide-y divide-line">
-              {otherNews.slice(0, 4).map((item) => (
-                <li key={item.id}>
-                  <Link href={detailHref(item)} className="group grid grid-cols-1 gap-1 py-5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
-                    <span className="text-[14px] text-muted">{formatDate(item.date)}</span>
-                    <span>
-                      <span className="block text-[17px] font-semibold leading-snug text-navy group-hover:underline">{item.title}</span>
-                      {item.text && <span className="mt-1 line-clamp-2 text-[15px] leading-[1.55] text-muted">{item.text}</span>}
+          {highlights.length > 0 && (
+            <ul className="mt-16 grid grid-cols-1 border-t border-white/25 md:grid-cols-3 lg:mt-24">
+              {highlights.map((item, index) => (
+                <li key={item.label} className={`border-white/25 ${index > 0 ? "border-t md:border-l md:border-t-0" : ""}`}>
+                  <Link href={item.href} className={`group block py-6 ${index > 0 ? "md:pl-8" : ""} md:pr-8`}>
+                    <span className="text-[13.5px] font-semibold text-white/65">{item.label}</span>
+                    <span className="mt-2 line-clamp-2 block text-[17px] font-semibold leading-snug text-white group-hover:underline">
+                      {item.title}
                     </span>
+                    {item.meta && <span className="mt-2 block text-[14px] text-white/70">{item.meta}</span>}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <aside id="elanlar" className="scroll-mt-24">
-            <SectionTitle title="Elanlar" href="/elanlar" linkLabel="Hamısı" />
-            {activeAnnouncements.length ? (
-              <ul className="mt-8 space-y-3">
-                {activeAnnouncements.slice(0, 4).map((item) => (
-                  <li key={item.id}>
-                    <Link href={detailHref(item)} className="group block border border-l-4 border-line border-l-navy-600 bg-white px-5 py-4">
-                      {item.subtitle && <span className="block text-[13.5px] font-semibold text-navy-600">{item.subtitle}</span>}
-                      <span className="mt-1 block text-[16.5px] font-semibold leading-snug text-navy group-hover:underline">{item.title}</span>
-                      {item.date && (
-                        <span className="mt-2 flex items-center gap-1.5 text-[14px] text-muted">
-                          <CalendarDays size={15} className="text-navy-600" /> Son tarix: {formatDate(item.date)}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-8 text-[16px] leading-[1.6] text-muted">Hazırda açıq elan yoxdur. Yeni elanlar bu bölmədə dərc olunur.</p>
-            )}
-          </aside>
-        </div>
-      </section>
-
-      {/* ───────────────────────── DIRECTIONS ───────────────────────── */}
-      <section id="haqqimizda" className="scroll-mt-24 bg-white py-14 lg:py-20">
-        <div className={shell}>
-          <SectionTitle title="Fəaliyyət istiqamətləri" text={ABOUT.paragraphs[0]} href="/haqqimizda" linkLabel="Təşkilat haqqında" />
-          <div className="mt-10 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {directions.map((item) => (
-              <article key={item.title} className="flex flex-col border-t-2 border-navy pt-5">
-                <h3 className="font-display text-[21px] font-semibold leading-[1.3] text-navy">{item.title}</h3>
-                <p className="mt-3 text-[15.5px] leading-[1.6] text-muted">{item.text}</p>
-                <Link href={item.href} className="mt-auto inline-flex items-center gap-1 pt-4 text-[15px] font-semibold text-navy-600 hover:underline">
-                  Ətraflı <ChevronRight size={16} />
-                </Link>
-              </article>
-            ))}
-          </div>
-          <p className="mt-12 border-t border-line pt-6 text-[14.5px] leading-[1.6] text-muted">
-            <span className="font-semibold text-navy">Hüquqi status:</span> {CONTACT.status}.
-          </p>
-        </div>
-      </section>
-
-      {/* ───────────────────────── EVENTS ───────────────────────── */}
-      <section id="tedbirler" className="scroll-mt-24 border-t border-line bg-white py-14 lg:py-20">
-        <div className={shell}>
-          <SectionTitle
-            title="Elmi tədbirlər"
-            text="Konfrans, forum, master-klas və hackathonlar. Hər tədbirin öz səhifəsi, tarixi və qeydiyyat qaydası var."
-            href="/tedbirler"
-            linkLabel="Tədbir təqvimi"
-          />
-          <ul className="mt-6 divide-y divide-line border-y border-line md:hidden">
-            {EVENTS.slice(0, 6).map((event) => (
-              <li key={event.slug} className="py-4">
-                <Link href={`/layiheler/${event.slug}`} className="text-[16.5px] font-semibold leading-snug text-navy hover:underline">
-                  {event.title}
-                </Link>
-                <p className="mt-1 text-[14.5px] text-muted">
-                  {event.kind} · {event.place}
-                </p>
-                <p className="mt-1 text-[14.5px] text-muted">{event.dateNote}</p>
-                <span
-                  className={`mt-2 inline-block rounded-[3px] px-2 py-0.5 text-[13px] font-semibold ${
-                    event.registration || event.thesis ? "bg-navy text-white" : "bg-navy-100 text-navy"
-                  }`}
-                >
-                  {event.thesis ? "Tezis qəbulu açıqdır" : event.registration ? "Qeydiyyat açıqdır" : STATUS_LABEL[event.status] || "Tezliklə"}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[760px] border-collapse text-left">
-              <thead>
-                <tr className="border-b-2 border-navy text-[14px] text-muted">
-                  <th scope="col" className="py-3 pr-4 font-semibold">Tədbir</th>
-                  <th scope="col" className="py-3 pr-4 font-semibold">Növ</th>
-                  <th scope="col" className="py-3 pr-4 font-semibold">Tarix</th>
-                  <th scope="col" className="py-3 pr-4 font-semibold">Məkan</th>
-                  <th scope="col" className="py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {EVENTS.slice(0, 6).map((event) => (
-                  <tr key={event.slug} className="border-b border-line align-top">
-                    <td className="py-4 pr-4">
-                      <Link href={`/layiheler/${event.slug}`} className="text-[16px] font-semibold leading-snug text-navy hover:underline">
-                        {event.title}
-                      </Link>
-                    </td>
-                    <td className="py-4 pr-4 text-[15px] text-muted">{event.kind}</td>
-                    <td className="py-4 pr-4 text-[15px] text-muted">{event.dateNote}</td>
-                    <td className="whitespace-nowrap py-4 pr-4 text-[15px] text-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin size={14} className="text-navy-600" /> {event.place}
-                      </span>
-                    </td>
-                    <td className="py-4">
-                      <span
-                        className={`inline-block whitespace-nowrap rounded-[3px] px-2 py-0.5 text-[13px] font-semibold ${
-                          event.registration || event.thesis ? "bg-navy text-white" : "bg-navy-100 text-navy"
-                        }`}
-                      >
-                        {event.thesis ? "Tezis qəbulu açıqdır" : event.registration ? "Qeydiyyat açıqdır" : STATUS_LABEL[event.status] || "Tezliklə"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          )}
         </div>
       </section>
 
       {/* ───────────────────────── FACTS ───────────────────────── */}
-      <section aria-label="Rəqəmlərlə AEİK" className="bg-navy text-white">
-        <div className={`${shell} py-12 lg:py-14`}>
-          <dl className="grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-white/20">
-            {facts.map((fact) => (
-              <div key={fact.label} className="pr-6 lg:px-8 lg:first:pl-0">
+      <section aria-label="Rəqəmlərlə AEİK" className="border-b border-line bg-white">
+        <div className={shell}>
+          <dl className="grid grid-cols-2 lg:grid-cols-4">
+            {facts.map((fact, index) => (
+              <div
+                key={fact.label}
+                className={`border-line py-9 ${index % 2 === 1 ? "border-l pl-5 sm:pl-8" : "pr-5"} ${index >= 2 ? "border-t lg:border-t-0" : ""} ${
+                  index === 2 ? "lg:border-l lg:pl-8" : ""
+                } ${index > 0 ? "lg:pl-8" : ""}`}
+              >
                 <dt className="sr-only">{fact.label}</dt>
-                <dd className="font-display text-[38px] font-semibold leading-none sm:text-[46px]">{fact.value}</dd>
-                <dd className="mt-3 max-w-[240px] text-[15px] leading-snug text-white/75">{fact.label}</dd>
+                <dd className="font-display text-[34px] font-semibold leading-none text-navy sm:text-[42px]">{fact.value}</dd>
+                <dd className="mt-3 max-w-[230px] text-[14.5px] leading-snug text-muted">{fact.label}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      {/* ───────────────────────── PROJECTS ───────────────────────── */}
-      <section id="layiheler" className="scroll-mt-24 bg-white py-14 lg:py-20">
+      {/* ───────────────────────── ABOUT ───────────────────────── */}
+      <section id="haqqimizda" className={`scroll-mt-24 bg-white ${section}`}>
+        <div className={`${shell} grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
+          <div>
+            <SectionHeader title="Missiyamız" />
+            <p className="mt-6 font-display text-[22px] leading-[1.5] text-navy">
+              Gəncləri elmə yaxınlaşdırmaq və elmi cəmiyyəti hər kəs üçün əlçatan etmək.
+            </p>
+            <ul className="mt-8 grid grid-cols-2 gap-px bg-line">
+              {ABOUT.values.map((value) => (
+                <li key={value} className="bg-white py-3 pr-3 text-[15px] font-semibold text-navy">
+                  <span aria-hidden className="mr-2 inline-block h-2 w-2 bg-navy-600 align-middle" />
+                  {value}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-5 text-[17px] leading-[1.75] text-[#2E344A]">
+            {ABOUT.paragraphs.map((paragraph) => (
+              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            ))}
+            <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-6 text-[15px]">
+              <Link href="/haqqimizda" className="inline-flex items-center gap-1 font-semibold text-navy-600 hover:underline">
+                Təşkilat haqqında <ChevronRight size={16} />
+              </Link>
+              <Link href="/komanda" className="inline-flex items-center gap-1 font-semibold text-navy-600 hover:underline">
+                Komandamız <ChevronRight size={16} />
+              </Link>
+              <Link href="/haqqimizda#hesabatlar" className="inline-flex items-center gap-1 font-semibold text-navy-600 hover:underline">
+                Hesabatlar <ChevronRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────────────── DIRECTIONS ───────────────────────── */}
+      <section className={`bg-navy-50 ${section}`}>
         <div className={shell}>
-          <SectionTitle
+          <SectionHeader title="Fəaliyyət istiqamətləri" text="Elmi maarifləndirmədən nəşrə və tədqiqat layihələrinə qədər dörd əsas istiqamətdə işləyirik." />
+          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {directions.map(({ icon: Icon, title, text, href }) => (
+              <Link
+                key={title}
+                href={href}
+                className="group flex flex-col border border-line bg-white p-7 transition-colors hover:border-navy"
+              >
+                <Icon size={30} strokeWidth={1.5} className="text-navy-600" />
+                <h3 className="mt-6 font-display text-[21px] font-semibold leading-[1.3] text-navy">{title}</h3>
+                <p className="mt-3 flex-1 text-[15.5px] leading-[1.6] text-muted">{text}</p>
+                <span className="mt-6 inline-flex items-center gap-1 text-[15px] font-semibold text-navy-600">
+                  Ətraflı <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────────────── NEWS + ANNOUNCEMENTS ───────────────────────── */}
+      <section id="xeberler" className={`scroll-mt-24 bg-white ${section}`}>
+        <div className={shell}>
+          <SectionHeader title="Xəbərlər və elanlar" href="/xeberler" linkLabel="Bütün xəbərlər" />
+
+          <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14">
+            <div>
+              {leadNews && (
+                <Link href={detailHref(leadNews)} className="group block">
+                  <div className="aspect-[16/9] overflow-hidden bg-line">
+                    <MediaImage src={leadNews.image} alt={leadNews.title} className="transition-transform duration-500 group-hover:scale-[1.02]" />
+                  </div>
+                  <p className="mt-5 text-[14px] text-muted">
+                    {formatDate(leadNews.date)}
+                    {leadNews.subtitle ? ` · ${leadNews.subtitle}` : ""}
+                  </p>
+                  <h3 className="mt-2 font-display text-[26px] font-semibold leading-[1.25] text-navy group-hover:underline">{leadNews.title}</h3>
+                  {leadNews.text && <p className="mt-3 line-clamp-3 text-[16.5px] leading-[1.65] text-muted">{excerpt(leadNews.text, 260)}</p>}
+                </Link>
+              )}
+
+              <ul className="mt-10 grid grid-cols-1 gap-8 border-t border-line pt-8 sm:grid-cols-3">
+                {otherNews.slice(0, 3).map((item) => (
+                  <li key={item.id}>
+                    <Link href={detailHref(item)} className="group block">
+                      <div className="aspect-[3/2] overflow-hidden bg-line">
+                        <MediaImage src={item.image} alt={item.title} className="transition-transform duration-500 group-hover:scale-[1.03]" />
+                      </div>
+                      <p className="mt-3 text-[13.5px] text-muted">{formatDate(item.date)}</p>
+                      <h4 className="mt-1 line-clamp-3 text-[16.5px] font-semibold leading-snug text-navy group-hover:underline">{item.title}</h4>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <aside id="elanlar" className="scroll-mt-24 lg:border-l lg:border-line lg:pl-10">
+              <div className="flex items-baseline justify-between border-b-2 border-navy pb-3">
+                <h3 className="font-display text-[22px] font-semibold text-navy">Elanlar</h3>
+                <Link href="/elanlar" className="text-[14.5px] font-semibold text-navy-600 hover:underline">
+                  Hamısı
+                </Link>
+              </div>
+              <ul className="divide-y divide-line">
+                {recentAnnouncements.slice(0, 5).map((item) => {
+                  const parts = dateParts(item.date);
+                  const expired = isExpired(item);
+                  return (
+                    <li key={item.id}>
+                      <Link href={detailHref(item)} className="group grid grid-cols-[60px_minmax(0,1fr)] gap-4 py-5">
+                        <span className={`flex h-[64px] flex-col items-center justify-center ${expired ? "bg-navy-50 text-[#8A90A6]" : "bg-navy text-white"}`}>
+                          {parts ? (
+                            <>
+                              <span className="font-display text-[22px] font-semibold leading-none">{parts.day}</span>
+                              <span className="mt-1 text-[12px] font-semibold">{parts.month}</span>
+                            </>
+                          ) : (
+                            <span className="text-[12px] font-semibold">Elan</span>
+                          )}
+                        </span>
+                        <span>
+                          <span className={`block text-[13px] font-semibold ${expired ? "text-[#8A90A6]" : "text-navy-600"}`}>
+                            {expired ? "Müraciət bitib" : item.subtitle || "Aktiv elan"}
+                          </span>
+                          <span className="mt-1 line-clamp-3 block text-[15.5px] font-semibold leading-snug text-navy group-hover:underline">
+                            {item.title}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────────────── EVENTS ───────────────────────── */}
+      <section id="tedbirler" className={`scroll-mt-24 bg-navy-50 ${section}`}>
+        <div className={shell}>
+          <SectionHeader
+            title="Elmi tədbirlər"
+            text="Konfrans, forum, master-klas və hackathonlar. Hər tədbirin öz səhifəsi, tarixi və qeydiyyat qaydası var."
+            href="/tedbirler"
+            linkLabel="Tədbir təqvimi"
+          />
+          <ul className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {EVENTS.slice(0, 6).map((event) => {
+              const status = eventStatus(event);
+              return (
+                <li key={event.slug}>
+                  <Link
+                    href={`/layiheler/${event.slug}`}
+                    className="group flex h-full flex-col border border-line border-t-[3px] border-t-navy bg-white p-7 transition-shadow hover:shadow-[0_10px_30px_-14px_rgba(23,33,77,0.35)]"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[14px] font-semibold text-navy-600">{event.kind}</span>
+                      <span
+                        className={`whitespace-nowrap rounded-[2px] px-2 py-0.5 text-[12.5px] font-semibold ${
+                          status.open ? "bg-navy text-white" : "bg-navy-100 text-navy"
+                        }`}
+                      >
+                        {status.label}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-display text-[21px] font-semibold leading-[1.3] text-navy group-hover:underline">{event.title}</h3>
+                    <p className="mt-3 line-clamp-3 flex-1 text-[15px] leading-[1.6] text-muted">{event.text}</p>
+                    <dl className="mt-6 space-y-1.5 border-t border-line pt-4 text-[14px] text-muted">
+                      <div className="flex gap-2">
+                        <dt className="w-[52px] shrink-0 font-semibold text-navy">Tarix</dt>
+                        <dd>{event.dateNote}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="w-[52px] shrink-0 font-semibold text-navy">Məkan</dt>
+                        <dd className="inline-flex items-center gap-1">
+                          <MapPin size={13} className="text-navy-600" /> {event.place}
+                        </dd>
+                      </div>
+                    </dl>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* ───────────────────────── PROJECTS ───────────────────────── */}
+      <section id="layiheler" className={`scroll-mt-24 bg-white ${section}`}>
+        <div className={shell}>
+          <SectionHeader
             title="Layihələr"
-            text="Bir neçə ay davam edən, tərəfdaş qurumlarla birgə həyata keçirilən və nəticəsi hesabatla təqdim olunan layihələr."
+            text="Tərəfdaş qurumlarla birgə həyata keçirilən, bir neçə ay davam edən və nəticəsi hesabatla təqdim olunan layihələr."
             href="/layiheler"
             linkLabel="Bütün layihələr"
           />
-          <ContentCarousel variant="project" items={groups.project} className="mt-8" />
+          <ContentCarousel variant="project" items={groups.project} className="mt-12" />
         </div>
       </section>
 
       {/* ───────────────────────── JOURNAL ───────────────────────── */}
-      <section id="jurnal" className="scroll-mt-24 bg-navy-50 py-14 lg:py-20">
-        <div className={`${shell} grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14`}>
+      <section id="jurnal" className="scroll-mt-24 bg-navy text-white">
+        <div className={`${shell} grid grid-cols-1 gap-12 ${section} lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16`}>
           <div>
-            <SectionTitle title="AEİK Jurnalı" />
-            <p className="mt-6 text-[16.5px] leading-[1.7] text-[#2E344A]">{JOURNAL.intro}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <SectionHeader title="AEİK Jurnalı" dark />
+            <p className="mt-6 text-[17px] leading-[1.75] text-white/85">{JOURNAL.intro}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/jurnal#icmal"
-                className="inline-flex h-11 items-center rounded-[3px] bg-navy px-5 text-[15px] font-semibold text-white transition-colors hover:bg-navy-700"
+                className="inline-flex h-12 items-center rounded-[2px] bg-white px-6 text-[15px] font-semibold text-navy transition-colors hover:bg-navy-100"
               >
                 İcmal göndər
               </Link>
@@ -457,41 +562,41 @@ export default function HomePage() {
                 href={JOURNAL.links.zenodo}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 items-center rounded-[3px] border border-navy/40 bg-white px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy"
+                className="inline-flex h-12 items-center rounded-[2px] border border-white/60 px-6 text-[15px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
               >
                 Zenodo arxivi
               </a>
             </div>
           </div>
-          <div className="self-start border border-line bg-white">
+          <div className="self-start bg-white text-[#1A1F33]">
             <table className="w-full border-collapse text-left">
-              <caption className="bg-navy px-5 py-3 text-left text-[15px] font-semibold text-white">Nəşr təqvimi</caption>
+              <caption className="border-b border-line px-6 pb-4 pt-5 text-left font-display text-[20px] font-semibold text-navy">Nəşr təqvimi</caption>
               <thead>
-                <tr className="border-b border-line text-[14px] text-muted">
-                  <th scope="col" className="px-5 py-3 font-semibold">Buraxılış</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Qəbul</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Nəşr</th>
+                <tr className="bg-navy-50 text-[13.5px] text-muted">
+                  <th scope="col" className="px-6 py-3 font-semibold">Buraxılış</th>
+                  <th scope="col" className="px-6 py-3 font-semibold">Qəbul dövrü</th>
+                  <th scope="col" className="px-6 py-3 font-semibold">Nəşr</th>
                 </tr>
               </thead>
               <tbody>
                 {JOURNAL.calendar.map((row) => (
-                  <tr key={row.issue} className="border-b border-line align-top last:border-b-0">
-                    <th scope="row" className="px-5 py-4 text-[15px] font-semibold text-navy">{row.issue}</th>
-                    <td className="px-5 py-4 text-[15px] text-muted">{row.submission}</td>
-                    <td className="px-5 py-4 text-[15px] text-muted">{row.publish}</td>
+                  <tr key={row.issue} className="border-t border-line align-top">
+                    <th scope="row" className="px-6 py-4 text-[15px] font-semibold text-navy">{row.issue}</th>
+                    <td className="px-6 py-4 text-[15px] text-muted">{row.submission}</td>
+                    <td className="px-6 py-4 text-[15px] text-muted">{row.publish}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-line px-5 py-3 text-[13.5px] text-muted">{JOURNAL.note}</p>
+            <p className="border-t border-line px-6 py-4 text-[13.5px] text-muted">{JOURNAL.note}</p>
           </div>
         </div>
       </section>
 
       {/* ───────────────────────── PLAN ───────────────────────── */}
-      <section id="fealiyyet" className="scroll-mt-24 bg-white py-14 lg:py-20">
+      <section id="fealiyyet" className={`scroll-mt-24 bg-navy-50 ${section}`}>
         <div className={shell}>
-          <SectionTitle
+          <SectionHeader
             title="Fəaliyyət planı"
             text={`${HERO.period} dövrü üçün aylıq mərhələlər. Ayı seçərək həmin dövrün işlərinə baxın.`}
           />
@@ -499,57 +604,87 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────────────────── MEMBERSHIP + PARTNERS ───────────────────────── */}
-      <section id="uzvluk" className="scroll-mt-24 border-t border-line bg-white py-14 lg:py-20">
-        <div className={`${shell} grid grid-cols-1 gap-6 md:grid-cols-2`}>
-          <div className="flex flex-col border border-line p-7 lg:p-9">
-            <h2 className="font-display text-[24px] font-semibold text-navy">Üzvlük</h2>
-            <p className="mt-3 text-[16px] leading-[1.6] text-muted">
-              Bakalavr, magistr və doktorantlar könüllü komandaya qoşula bilər. Müraciətdən sonra tanışlıq görüşü keçirilir və üzv uyğun işçi qrupuna təyin olunur.
-            </p>
-            <ol className="mt-5 space-y-2 text-[15px] text-[#2E344A]">
-              {groups.membership.slice(0, 3).map((step, index) => (
-                <li key={step.id} className="flex gap-3">
-                  <span className="font-semibold text-navy-600">{index + 1}.</span>
-                  <span>
-                    {step.title}
-                    {step.meta ? <span className="text-muted"> ({step.meta})</span> : null}
-                  </span>
+      {/* ───────────────────────── TEAM ───────────────────────── */}
+      {team.length > 0 && (
+        <section className={`bg-white ${section}`}>
+          <div className={shell}>
+            <SectionHeader title="Layihə rəhbərləri" text="Proqram və layihələri idarə edən komanda üzvləri." href="/komanda" linkLabel="Bütün komanda" />
+            <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+              {team.slice(0, 4).map((member) => (
+                <li key={member.id}>
+                  <Link href={`/komanda/${member.slug || teamSlugValue(member.name)}`} className="group block">
+                    <div className="aspect-[4/5] overflow-hidden bg-navy-50">
+                      {member.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={member.image} alt={member.name} loading="lazy" className="h-full w-full object-cover object-top" />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-navy-600">
+                          <Users size={40} strokeWidth={1.2} />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-4 text-[17px] font-semibold text-navy group-hover:underline">{member.name}</p>
+                    {member.role && <p className="mt-1 text-[14.5px] text-navy-600">{member.role}</p>}
+                    {member.project && <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-muted">{member.project}</p>}
+                  </Link>
                 </li>
               ))}
-            </ol>
-            <Link
-              href="/muraciet"
-              className="mt-7 inline-flex h-11 items-center self-start rounded-[3px] bg-navy px-5 text-[15px] font-semibold text-white transition-colors hover:bg-navy-700"
-            >
-              Müraciət formu
-            </Link>
+            </ul>
           </div>
-          <div className="flex flex-col border border-line p-7 lg:p-9">
-            <h2 className="font-display text-[24px] font-semibold text-navy">Tərəfdaşlıq</h2>
-            <p className="mt-3 text-[16px] leading-[1.6] text-muted">
-              Universitetlər, elmi-tədqiqat institutları, dövlət və özəl qurumlarla birgə tədbir, mentorluq və tədqiqat layihələri həyata keçiririk.
+        </section>
+      )}
+
+      {/* ───────────────────────── JOIN ───────────────────────── */}
+      <section id="uzvluk" className="scroll-mt-24 border-t border-line bg-white">
+        <div className={`${shell} ${section} grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20`}>
+          <div>
+            <SectionHeader title="Bizimlə əməkdaşlıq" />
+            <p className="mt-6 text-[17px] leading-[1.7] text-muted">
+              Bakalavr, magistr və doktorantlar könüllü komandaya üzv ola bilər. Universitetlər, elmi-tədqiqat institutları, dövlət və
+              özəl qurumlar isə tədbir, mentorluq və tədqiqat layihələrində tərəfdaş kimi iştirak edə bilər.
             </p>
-            <dl className="mt-5 space-y-2 text-[15px] text-[#2E344A]">
-              <div className="flex gap-2">
-                <dt className="font-semibold text-navy">E-poçt:</dt>
-                <dd>
-                  <a href={`mailto:${CONTACT.email}`} className="hover:underline">{CONTACT.email}</a>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="font-semibold text-navy">Telefon:</dt>
-                <dd>
-                  <a href={CONTACT.phoneHref} className="hover:underline">{CONTACT.phone}</a>
-                </dd>
-              </div>
-            </dl>
-            <Link
-              href="/terefdaslar"
-              className="mt-7 inline-flex h-11 items-center self-start rounded-[3px] border border-navy/40 px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy"
-            >
-              Tərəfdaşlıq imkanları
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/muraciet"
+                className="inline-flex h-12 items-center rounded-[2px] bg-navy px-6 text-[15px] font-semibold text-white transition-colors hover:bg-navy-700"
+              >
+                Üzvlük müraciəti
+              </Link>
+              <Link
+                href="/terefdaslar"
+                className="inline-flex h-12 items-center rounded-[2px] border border-navy/40 px-6 text-[15px] font-semibold text-navy transition-colors hover:border-navy"
+              >
+                Tərəfdaş olmaq
+              </Link>
+            </div>
+            <p className="mt-8 text-[15px] text-muted">
+              Sorğular üçün:{" "}
+              <a href={`mailto:${CONTACT.email}`} className="font-semibold text-navy hover:underline">
+                {CONTACT.email}
+              </a>{" "}
+              ·{" "}
+              <a href={CONTACT.phoneHref} className="font-semibold text-navy hover:underline">
+                {CONTACT.phone}
+              </a>
+            </p>
+          </div>
+
+          <div>
+            <h3 className="border-b-2 border-navy pb-3 font-display text-[22px] font-semibold text-navy">Onlayn xidmətlər</h3>
+            <ul className="divide-y divide-line">
+              {services.map(({ icon: Icon, title, href }) => (
+                <li key={title}>
+                  <Link href={href} className="group flex items-center gap-4 py-5">
+                    <Icon size={24} strokeWidth={1.6} className="shrink-0 text-navy-600" />
+                    <span className="flex-1 text-[17px] font-semibold text-navy group-hover:underline">{title}</span>
+                    <ChevronRight size={18} className="text-navy-600 transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-[13.5px] leading-[1.6] text-muted">
+              <span className="font-semibold text-navy">Hüquqi status:</span> {CONTACT.status}.
+            </p>
           </div>
         </div>
       </section>
