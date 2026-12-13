@@ -16,7 +16,7 @@ const ARCHIVE = [
     title: "Məqalə saatları",
     year: "2026",
     text: "Elmi məqalənin strukturu, mənbələrlə iş və rəy mədəniyyəti üzrə davamlı sessiyalar.",
-    image: "/assets/pages/about-lab.jpg",
+    image: "/assets/pages/about-lab-clean.jpg",
   },
   {
     title: "Elm Kafe",
@@ -28,13 +28,13 @@ const ARCHIVE = [
     title: "Akademik Yol",
     year: "2026",
     text: "Elmi karyera, təqaüdlər və beynəlxalq proqramlar haqqında görüşlər.",
-    image: "/assets/pages/project-forum.jpg",
+    image: "/assets/pages/project-forum-clean.jpg",
   },
   {
     title: "İnnovasiya Emalatxanası",
     year: "2026",
     text: "Dizayn təfəkkürü, layihə və qrant yazısı üzrə praktiki məşğələlər.",
-    image: "/assets/pages/project-startup.jpg",
+    image: "/assets/pages/project-startup-clean.jpg",
   },
 ];
 

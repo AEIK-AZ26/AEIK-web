@@ -54,7 +54,7 @@ export const PROJECTS = {
     {
       id: "forum",
       pill: "Yeni layihə təklifi",
-      image: "/assets/pages/project-forum.jpg",
+      image: "/assets/pages/project-forum-clean.jpg",
       eyebrow: "Beynəlxalq elmi əməkdaşlıq",
       title: "Beynəlxalq Elmi Forum",
       text: "Yerli və xarici gənc tədqiqatçılar üçün mühazirələr, poster sessiyaları və tematik panellər.",
@@ -65,7 +65,7 @@ export const PROJECTS = {
     {
       id: "startup",
       pill: "Yeni layihə təklifi",
-      image: "/assets/pages/project-startup.jpg",
+      image: "/assets/pages/project-startup-clean.jpg",
       eyebrow: "İdeyadan real layihəyə",
       title: "İnnovasiya və Startap Akseleratoru",
       text: "Tələbə komandaları üçün 4 aylıq mentorluq: biznes modeli, məhsul inkişafı və təqdimat bacarıqları.",

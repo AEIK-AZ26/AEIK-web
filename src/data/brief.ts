@@ -175,7 +175,7 @@ export const EVENTS: EventItem[] = [
     ],
     status: "soon",
     registration: false,
-    image: "/assets/pages/project-forum.jpg",
+    image: "/assets/pages/project-forum-clean.jpg",
   },
   {
     slug: "biophyschem-science-camp-hackathon",
@@ -193,7 +193,7 @@ export const EVENTS: EventItem[] = [
     ],
     status: "soon",
     registration: false,
-    image: "/assets/pages/about-lab.jpg",
+    image: "/assets/pages/about-lab-clean.jpg",
   },
   {
     slug: "beynelxalq-elmi-forum",
@@ -213,7 +213,7 @@ export const EVENTS: EventItem[] = [
     status: "soon",
     thesis: true,
     registration: true,
-    image: "/assets/pages/project-forum.jpg",
+    image: "/assets/pages/project-forum-clean.jpg",
   },
   {
     slug: "innovasiya-startap-akseleratoru",
@@ -231,7 +231,7 @@ export const EVENTS: EventItem[] = [
     ],
     status: "soon",
     registration: true,
-    image: "/assets/pages/project-startup.jpg",
+    image: "/assets/pages/project-startup-clean.jpg",
   },
   {
     slug: "azerbaycan-telebelerinin-elm-innovasiya-forumu",

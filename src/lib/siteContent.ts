@@ -62,6 +62,23 @@ export const LOCAL_IMAGES: { label: string; url: string }[] = [
 
 export const FALLBACK_IMAGE = '/assets/pages/hero-card.jpg';
 
+/**
+ * Köhnə dizayn şəkillərinin üzərində "Yeni layihə təklifi" kimi yazılar və
+ * kart çərçivələri bişirilib. Saytda onların təmiz (kəsilmiş) versiyası göstərilir.
+ */
+const CLEAN_IMAGES: Record<string, string> = {
+  '/assets/pages/about-lab.jpg': '/assets/pages/about-lab-clean.jpg',
+  '/assets/pages/project-forum.jpg': '/assets/pages/project-forum-clean.jpg',
+  '/assets/pages/project-startup.jpg': '/assets/pages/project-startup-clean.jpg',
+  'https://i.ibb.co/Xxs77NMz/aeik-about-lab.jpg': '/assets/pages/about-lab-clean.jpg',
+  'https://i.ibb.co/q3QFvmjv/aeik-project-forum.jpg': '/assets/pages/project-forum-clean.jpg',
+  'https://i.ibb.co/QvM3xPKT/aeik-project-startup.jpg': '/assets/pages/project-startup-clean.jpg',
+};
+
+export function cleanImage(src?: string): string | undefined {
+  return src ? CLEAN_IMAGES[src] || src : src;
+}
+
 const base = (i: number) => 1_760_000_000_000 + i * 1000;
 
 function fromProjects(): SiteItem[] {
@@ -104,7 +121,7 @@ export const DEFAULT_CONTENT: SiteItem[] = [
     subtitle: ABOUT.label,
     text: ABOUT.text,
     body: ABOUT.points.join('\n'),
-    image: '/assets/pages/about-lab.jpg',
+    image: '/assets/pages/about-lab-clean.jpg',
     status: 'published',
     order: 0,
     ts: base(0),
