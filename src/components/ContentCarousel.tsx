@@ -49,7 +49,7 @@ export function AnnouncementCard({ item }: { item: SiteItem }) {
       href={detailHref(item)}
       target={external ? "_blank" : undefined}
       rel={external ? "noopener noreferrer" : undefined}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#E3E0EE] bg-white transition-colors hover:border-[#BFB8D6] sm:flex-row"
+      className="group flex h-full flex-col overflow-hidden rounded-[3px] border border-[#D9DCE6] bg-white transition-colors hover:border-[#BFB8D6] sm:flex-row"
     >
       {item.image && (
         <div className="relative h-40 w-full shrink-0 overflow-hidden bg-[#EFECFA] sm:h-auto sm:w-[42%]">
@@ -59,23 +59,23 @@ export function AnnouncementCard({ item }: { item: SiteItem }) {
       )}
       <div className="flex min-w-0 flex-1 flex-col p-5">
         {item.subtitle && (
-          <p className="text-[14px] font-semibold text-brand-700">{item.subtitle}</p>
+          <p className="text-[14px] font-semibold text-[#2C3A7A]">{item.subtitle}</p>
         )}
-        <h3 className="mt-1.5 font-display text-[20px] font-semibold leading-[1.25] text-ink group-hover:text-brand-700">
+        <h3 className="mt-1.5 font-display text-[20px] font-semibold leading-[1.25] text-[#17214D] group-hover:underline">
           {item.title}
         </h3>
-        {item.text && <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.6] text-[#555068]">{item.text}</p>}
+        {item.text && <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.6] text-[#535A72]">{item.text}</p>}
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-          <span className="inline-flex items-center gap-1.5 text-[14px] text-[#6B6580]">
-            <CalendarDays size={15} className="text-brand-600" />
+          <span className="inline-flex items-center gap-1.5 text-[14px] text-[#535A72]">
+            <CalendarDays size={15} className="text-[#2C3A7A]" />
             {item.date ? formatDate(item.date) : item.meta || "Davam edir"}
             {expired && (
-              <span className="rounded bg-[#F4F3F9] px-2 py-0.5 text-[13px] font-semibold text-[#6B6580]">
+              <span className="rounded bg-[#F4F3F9] px-2 py-0.5 text-[13px] font-semibold text-[#535A72]">
                 Bitib
               </span>
             )}
           </span>
-          <ArrowUpRight size={18} className="text-brand-600 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <ArrowUpRight size={18} className="text-[#2C3A7A] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </div>
       </div>
     </Link>
@@ -91,16 +91,16 @@ export function NewsCard({ item }: { item: SiteItem }) {
       rel={external ? "noopener noreferrer" : undefined}
       className="group flex h-full flex-col"
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E3E0EE]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[3px] bg-[#E3E0EE]">
         <Thumb src={item.image} alt={item.title} />
       </div>
       <div className="flex flex-1 flex-col pt-4">
-        <p className="text-[14px] text-[#6B6580]">
+        <p className="text-[14px] text-[#535A72]">
           {item.date ? formatDate(item.date) : "Xəbər"}
           {item.subtitle ? ` · ${item.subtitle}` : ""}
         </p>
-        <h3 className="mt-1.5 font-display text-[20px] font-semibold leading-[1.3] text-ink group-hover:text-brand-700">{item.title}</h3>
-        {item.text && <p className="mt-2 line-clamp-3 text-[15px] leading-[1.6] text-[#555068]">{excerpt(item.text)}</p>}
+        <h3 className="mt-1.5 font-display text-[20px] font-semibold leading-[1.3] text-[#17214D] group-hover:underline">{item.title}</h3>
+        {item.text && <p className="mt-2 line-clamp-3 text-[15px] leading-[1.6] text-[#535A72]">{excerpt(item.text)}</p>}
       </div>
     </Link>
   );
@@ -115,17 +115,17 @@ export function ProjectCard({ item }: { item: SiteItem }) {
       rel={external ? "noopener noreferrer" : undefined}
       className="group flex h-full flex-col"
     >
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-[#1E1A3A]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[3px] bg-[#17214D]">
         <Thumb src={item.image} alt={item.title} />
       </div>
 
       <div className="flex flex-1 flex-col pt-5">
-        {item.subtitle && <p className="text-[14px] font-semibold text-brand-700">{item.subtitle}</p>}
-        <h3 className="mt-1.5 font-display text-[22px] font-semibold leading-[1.2] text-ink group-hover:text-brand-700 lg:text-[24px]">
+        {item.subtitle && <p className="text-[14px] font-semibold text-[#2C3A7A]">{item.subtitle}</p>}
+        <h3 className="mt-1.5 font-display text-[22px] font-semibold leading-[1.2] text-[#17214D] group-hover:underline lg:text-[24px]">
           {item.title}
         </h3>
-        {item.text && <p className="mt-2.5 text-[15px] leading-[1.6] text-[#555068]">{excerpt(item.text)}</p>}
-        {item.meta && <p className="mt-4 line-clamp-2 border-t border-[#E3E0EE] pt-3 text-[14px] leading-relaxed text-[#6B6580]">{item.meta}</p>}
+        {item.text && <p className="mt-2.5 text-[15px] leading-[1.6] text-[#535A72]">{excerpt(item.text)}</p>}
+        {item.meta && <p className="mt-4 line-clamp-2 border-t border-[#D9DCE6] pt-3 text-[14px] leading-relaxed text-[#535A72]">{item.meta}</p>}
 
       </div>
     </Link>
@@ -225,7 +225,7 @@ export default function ContentCarousel({ items, variant, className = "" }: Cont
             id={prevId}
             type="button"
             aria-label="Əvvəlki"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E3E0EE] bg-white text-ink transition-colors hover:border-ink disabled:opacity-40"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D9DCE6] bg-white text-ink transition-colors hover:border-ink disabled:opacity-40"
           >
             <ArrowLeft size={15} strokeWidth={2.4} />
           </button>
@@ -233,7 +233,7 @@ export default function ContentCarousel({ items, variant, className = "" }: Cont
             id={nextId}
             type="button"
             aria-label="Növbəti"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E3E0EE] bg-white text-ink transition-colors hover:border-ink disabled:opacity-40"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D9DCE6] bg-white text-ink transition-colors hover:border-ink disabled:opacity-40"
           >
             <ArrowRight size={15} strokeWidth={2.4} />
           </button>

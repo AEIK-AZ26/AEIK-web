@@ -183,13 +183,13 @@ body {
   height: 6px;
   margin: 0 !important;
   border-radius: 9999px;
-  background: #CDC5EA;
+  background: #C5CADB;
   opacity: 1;
   transition: width 0.3s ease, background 0.3s ease;
 }
 .content-swiper .swiper-pagination-bullet-active {
   width: 22px;
-  background: #201A3F;
+  background: #17214D;
 }
 /* Tək səhifə varsa (hamısı görünür) nöqtələri göstərmirik */
 .content-swiper .swiper-pagination:has(.swiper-pagination-bullet:only-child) {
