@@ -12,6 +12,10 @@ module.exports = {
         ink: '#201A3F',
         canvas: '#F7F6FC',
         hero: '#F5F4FF',
+        mist: '#F4F3F9',
+        rule: '#E3E0EE',
+        marker: '#FFD84D',
+        night: '#1E1A3A',
         deep: '#3E3171',
         brand: {
           50: '#F3F1FF',
@@ -29,6 +33,7 @@ module.exports = {
         }
       },
       fontFamily: {
+        display: ['Literata', 'Georgia', 'serif'],
         sans: ['Manrope', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       borderRadius: {

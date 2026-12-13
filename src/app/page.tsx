@@ -1,53 +1,45 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  Instagram,
-  Linkedin,
-  Megaphone,
-} from "lucide-react";
+import { ArrowUpRight, Instagram, Linkedin } from "lucide-react";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import SectionLink from "@/components/SectionLink";
-import ContentCarousel from "@/components/ContentCarousel";
+import ContentCarousel, { detailHref } from "@/components/ContentCarousel";
 import EventCard from "@/components/EventCard";
-import Reveal from "@/components/ui/Reveal";
 import {
   DEFAULT_CONTENT,
   FALLBACK_IMAGE,
+  cleanImage,
   SiteItem,
   fetchSiteContent,
   formatDate,
   groupContent,
   isExpired,
 } from "@/lib/siteContent";
-import { ACTIVITIES, CTA, HERO, OUTCOMES, ROTATION } from "@/data/program";
+import { ACTIVITIES, HERO, OUTCOMES, ROTATION } from "@/data/program";
 import { CONTACT, EVENTS } from "@/data/brief";
 
-function Label({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 text-[10px] font-bold uppercase leading-none tracking-[0.18em] text-brand-600 lg:text-[11px] ${className}`}
-    >
-      <span className="h-1 w-1 rounded-full bg-brand-600" />
-      {children}
-    </span>
-  );
+/* ───────────────────────── köməkçilər ───────────────────────── */
+
+const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+
+/** "Dekabr 2026" → { month: 11, year: 2026 }. Tanınmırsa null. */
+function parseMonth(label?: string): { month: number; year: number } | null {
+  if (!label) return null;
+  const clean = label.toLocaleLowerCase("az").replace(/̇/g, "").trim();
+  const match = /^([a-zəöüğışç]+)\s+(\d{4})$/.exec(clean);
+  if (!match) return null;
+  const month = MONTHS.indexOf(match[1]);
+  return month === -1 ? null : { month, year: Number(match[2]) };
 }
 
 function MediaImage({ src, alt, className = "" }: { src?: string; alt: string; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src || FALLBACK_IMAGE}
+      src={cleanImage(src) || FALLBACK_IMAGE}
       alt={alt}
       loading="lazy"
       className={`h-full w-full object-cover ${className}`}
@@ -60,51 +52,152 @@ function MediaImage({ src, alt, className = "" }: { src?: string; alt: string; c
 }
 
 function SectionHeading({
-  label,
   title,
   text,
-  align = "left",
+  action,
   tone = "light",
 }: {
-  label: string;
   title: React.ReactNode;
   text?: string;
-  align?: "left" | "center";
+  action?: React.ReactNode;
   tone?: "light" | "dark";
 }) {
   return (
-    <div className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <Label className={tone === "dark" ? "!text-[#B9ABEE]" : ""}>{label}</Label>
-      <h2
-        className={`mt-4 text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[36px] lg:text-[44px] ${
-          tone === "dark" ? "text-white" : "text-ink"
-        }`}
-      >
-        {title}
-      </h2>
-      {text && (
-        <p
-          className={`mt-4 text-[13px] leading-[1.8] sm:text-[14px] ${
-            tone === "dark" ? "text-[#CFC6EC]" : "text-[#5A5270]"
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="max-w-[640px]">
+        <h2
+          className={`font-display text-[30px] font-semibold leading-[1.12] tracking-[-0.015em] sm:text-[38px] lg:text-[44px] ${
+            tone === "dark" ? "text-white" : "text-ink"
           }`}
         >
-          {text}
-        </p>
+          {title}
+        </h2>
+        {text && (
+          <p className={`mt-4 max-w-[560px] text-[16px] leading-[1.65] ${tone === "dark" ? "text-[#CFC8EA]" : "text-[#555068]"}`}>
+            {text}
+          </p>
+        )}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="group inline-flex shrink-0 items-center gap-1.5 self-start text-[15px] font-semibold text-brand-700 underline decoration-brand-200 decoration-2 underline-offset-[6px] transition-colors hover:decoration-brand-600 sm:self-auto"
+    >
+      {children}
+      <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+const shell = "mx-auto w-full max-w-[1320px] px-5 sm:px-6 lg:px-8";
+
+/* ───────────────────────── proqram təqvimi ───────────────────────── */
+
+function ProgramCalendar({ months }: { months: SiteItem[] }) {
+  // Bugünkü ay yalnız brauzerdə hesablanır — server və klient eyni HTML versin.
+  const [today, setToday] = useState<{ month: number; year: number } | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    setToday({ month: now.getMonth(), year: now.getFullYear() });
+  }, []);
+
+  const parsed = months.map((item) => parseMonth(item.subtitle));
+  const key = (value: { month: number; year: number }) => value.year * 12 + value.month;
+
+  const currentIndex = today ? parsed.findIndex((value) => value && key(value) === key(today)) : -1;
+  const activeIndex = selected ?? (currentIndex >= 0 ? currentIndex : 0);
+  const active = months[activeIndex];
+
+  const stateOf = (index: number) => {
+    const value = parsed[index];
+    if (!today || !value) return "future";
+    const diff = key(value) - key(today);
+    return diff < 0 ? "past" : diff === 0 ? "current" : "future";
+  };
+
+  if (!months.length) return null;
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-display text-[22px] font-semibold tracking-[-0.01em] text-ink sm:text-[26px]">Proqram təqvimi</h2>
+        <p className="hidden text-[14px] text-[#6B6580] sm:block">{HERO.period}</p>
+      </div>
+
+      <div className="-mx-5 mt-5 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="Proqramın ayları">
+        <div className="grid min-w-[760px] border-t-2 border-ink" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+          {months.map((item, index) => {
+            const state = stateOf(index);
+            const isActive = index === activeIndex;
+            const [monthName, year] = (item.subtitle || `Ay ${index + 1}`).split(" ");
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls="program-month-panel"
+                onClick={() => setSelected(index)}
+                className={`group relative flex flex-col items-start border-r border-rule px-3 pb-4 pt-3.5 text-left transition-colors last:border-r-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 ${
+                  isActive ? "bg-mist" : "hover:bg-mist/60"
+                }`}
+              >
+                {state === "current" && (
+                  <span aria-hidden className="marker-sweep absolute inset-x-0 top-0 h-[6px] -translate-y-[4px] bg-marker" />
+                )}
+                <span
+                  className={`text-[15px] font-semibold ${
+                    state === "past" ? "text-[#8F8AA3]" : "text-ink"
+                  } ${isActive ? "underline decoration-brand-600 decoration-2 underline-offset-[5px]" : ""}`}
+                >
+                  {monthName}
+                </span>
+                <span className="mt-0.5 text-[12.5px] text-[#8F8AA3]">{year}</span>
+                <span className="mt-2 text-[12.5px] font-medium text-[#6B6580]">
+                  {state === "current" ? "İndi" : state === "past" ? "Keçib" : " "}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {active && (
+        <div
+          id="program-month-panel"
+          role="tabpanel"
+          aria-live="polite"
+          className="grid gap-3 border-b border-rule py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8"
+        >
+          <p className="text-[14px] font-semibold text-brand-700">{active.subtitle}</p>
+          <div key={active.id} className="home-rise max-w-[680px]">
+            <h3 className="font-display text-[22px] font-semibold leading-[1.25] text-ink">{active.title}</h3>
+            {active.text && <p className="mt-2 text-[16px] leading-[1.65] text-[#555068]">{active.text}</p>}
+            {active.meta && <p className="mt-3 text-[14px] text-[#6B6580]">{active.meta}</p>}
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
+/* ───────────────────────── səhifə ───────────────────────── */
+
 export default function HomePage() {
   const [content, setContent] = useState<SiteItem[]>(DEFAULT_CONTENT);
-  const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetchSiteContent().then((res) => {
-      if (cancelled) return;
-      setContent(res.items);
-      setConnected(res.connected);
+      if (!cancelled) setContent(res.items);
     });
     return () => {
       cancelled = true;
@@ -121,510 +214,293 @@ export default function HomePage() {
 
   // Yalnız tarixi keçməmiş elanlar aktiv siyahıda göstərilir.
   const activeAnnouncements = groups.announcement.filter((item) => !isExpired(item));
-  const heroAnnouncement = activeAnnouncements[0];
-  const stats = [{ value: CONTACT.participants, label: "Fəaliyyətlərə qoşulan iştirakçı" }];
+
+  const scheduleFor = (group: string) => ROTATION.groups.find((g) => group.startsWith(g.name));
 
   return (
     <div className="min-h-screen bg-white text-ink">
       <Navbar />
 
       {/* ───────────────────────── HERO ───────────────────────── */}
-      <section className="hero-mesh relative -mt-[64px] overflow-hidden pt-[64px] lg:-mt-[76px] lg:pt-[76px]">
-        <div className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-brand-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute -right-16 top-0 h-80 w-80 rounded-full bg-[#9C8AF8]/25 blur-3xl" />
+      <section className="relative -mt-[64px] bg-white pt-[64px] lg:-mt-[76px] lg:pt-[76px]">
+        <div className={`${shell} pb-14 pt-10 sm:pt-14 lg:pb-20 lg:pt-20`}>
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+            <div className="home-rise">
+              <p className="text-[15px] font-semibold text-brand-700">Azərbaycan Elm və İnnovasiya Könüllüləri</p>
+              <h1 className="mt-5 max-w-[760px] font-display text-[44px] font-semibold leading-[1.04] tracking-[-0.025em] text-ink sm:text-[64px] lg:text-[80px]">
+                {HERO.title.join(" ")}
+              </h1>
+              <p className="mt-7 max-w-[540px] text-[17px] leading-[1.65] text-[#4A4560] sm:text-[18px]">{HERO.text}</p>
 
-        <div className="relative mx-auto w-full max-w-[1320px] px-4 pb-10 pt-8 sm:px-6 sm:pt-12 lg:px-8 lg:pb-14 lg:pt-16">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-14">
-            <div className="max-w-[580px]">
-              <Reveal>
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 shadow-[0_6px_20px_-14px_rgba(32,26,63,0.5)] backdrop-blur">
-                  <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-brand-600" />
-                  {HERO.badge}
-                </span>
-              </Reveal>
-
-              <Reveal delay={80}>
-                <h1 className="mt-6 text-[38px] font-extrabold leading-[1.04] tracking-[-0.04em] text-ink sm:text-[50px] lg:text-[62px]">
-                  {HERO.title[0]}
-                  <br />
-                  <span className="text-gradient">{HERO.title[1]}</span>
-                </h1>
-              </Reveal>
-
-              <Reveal delay={140}>
-                <p className="mt-6 max-w-[470px] text-[13.5px] leading-[1.8] text-[#4E4768] sm:text-[15px]">
-                  {HERO.text}
-                </p>
-              </Reveal>
-
-              <Reveal delay={200}>
-                <div className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  <SectionLink
-                    href={HERO.primary.href}
-                    className="group inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-6 text-[12.5px] font-bold text-white shadow-[0_18px_34px_-20px_rgba(101,82,245,0.9)] transition-all hover:bg-brand-700 hover:shadow-[0_22px_40px_-20px_rgba(101,82,245,0.95)]"
-                  >
-                    {HERO.primary.label}
-                    <ArrowUpRight size={16} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </SectionLink>
-                  <SectionLink
-                    href={HERO.secondary.href}
-                    className="group inline-flex h-12 items-center gap-2 rounded-full border border-white/80 bg-white/85 px-6 text-[12.5px] font-bold text-ink backdrop-blur transition-colors hover:border-brand-200 hover:text-brand-700"
-                  >
-                    {HERO.secondary.label}
-                    <ArrowRight size={16} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
-                  </SectionLink>
-                </div>
-              </Reveal>
-
-              <Reveal delay={260}>
-                <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#7A7391]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CalendarDays size={13} className="text-brand-600" />
-                    {HERO.period}
-                  </span>
-                  <span className="hidden h-3 w-px bg-[#D9D4EC] sm:block" />
-                  <span>{HERO.motto}</span>
-                </div>
-              </Reveal>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/muraciet"
+                  className="inline-flex h-12 items-center rounded-lg bg-brand-600 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                >
+                  Komandaya qoşul
+                </Link>
+                <Link
+                  href={HERO.primary.href}
+                  className="inline-flex h-12 items-center rounded-lg border border-rule px-6 text-[15px] font-semibold text-ink transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                >
+                  Tədbirlərə bax
+                </Link>
+              </div>
             </div>
 
-            <Reveal delay={120} className="relative">
-              <div className="relative overflow-hidden rounded-[26px] bg-[#E9E6F5] shadow-[0_40px_80px_-46px_rgba(32,26,63,0.6)] ring-1 ring-white/60 lg:rounded-[32px]">
-                <div className="relative aspect-[608/571] w-full">
-                  <Image
-                    src="/assets/pages/hero-card.jpg"
-                    alt="Elm və innovasiya proqramının simvolu"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 560px"
-                    className="object-cover"
-                    priority
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1B1533]/55 via-transparent to-transparent" />
-                </div>
-
-                <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-ink backdrop-blur sm:left-4 sm:top-4 sm:px-4 sm:py-2">
-                  <span>{HERO.cardBadge[0]}</span>
-                  <span className="text-brand-600/40">/</span>
-                  <span className="text-brand-600">{HERO.cardBadge[1]}</span>
-                </div>
-
-                {heroAnnouncement && (
-                  <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-white/40 bg-white/85 p-3.5 backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:p-4">
-                    <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-brand-700">
-                      <Megaphone size={11} /> Son elan
-                    </p>
-                    <p className="mt-1.5 line-clamp-2 text-[12.5px] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[14px]">
-                      {heroAnnouncement.title}
-                    </p>
-                    {heroAnnouncement.date && (
-                      <p className="mt-1 text-[10px] font-medium text-[#6E6788]">{formatDate(heroAnnouncement.date)}</p>
-                    )}
-                  </div>
-                )}
+            <aside className="home-rise flex flex-col gap-8 [animation-delay:120ms] lg:pt-11">
+              <div className="border-l-2 border-brand-600 pl-5">
+                <p className="font-display text-[52px] font-semibold leading-none tracking-[-0.02em] text-ink">{CONTACT.participants}</p>
+                <p className="mt-2 text-[15px] leading-snug text-[#555068]">iştirakçı AEİK-in tədbir və proqramlarına qoşulub</p>
               </div>
 
-            </Reveal>
-          </div>
-
-          <div className="mt-10 lg:mt-14">
-            <div className="hairline h-px w-full" />
-            <div className="mt-4 flex flex-col gap-2 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#4E4768] sm:flex-row sm:items-center sm:justify-between lg:text-[10px]">
-              <span className="inline-flex items-center gap-2">
-                <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-brand-600"}`} />
-                {connected ? "Məzmun canlı yenilənir" : "Elm və İnnovasiya Proqramı"}
-              </span>
-              <span className="hidden sm:block">{HERO.period}</span>
-              <SectionLink href="#haqqimizda" className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-600">
-                {HERO.scroll}
-                <ArrowDown size={13} strokeWidth={2.5} />
-              </SectionLink>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────────────── STATS ───────────────────────── */}
-      <section className="border-b border-[#F1EFF8] bg-white">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 py-9 sm:flex-row sm:items-center sm:justify-between lg:py-11">
-            <Reveal>
-              <p className="text-[9.5px] font-bold uppercase leading-[1.9] tracking-[0.14em] text-[#4E4768] lg:text-[10px]">
-                Bir proqram.
-                <br />
-                Yeni imkanlar.
-              </p>
-            </Reveal>
-            {stats.map((stat) => (
-              <Reveal key={stat.label} className="sm:text-right">
-                <div className="text-[30px] font-extrabold leading-none tracking-[-0.035em] text-ink lg:text-[38px]">
-                  {stat.value}
+              {activeAnnouncements.length > 0 && (
+                <div>
+                  <h2 className="text-[14px] font-semibold text-[#6B6580]">Açıq müraciətlər</h2>
+                  <ul className="mt-3 divide-y divide-rule border-y border-rule">
+                    {activeAnnouncements.slice(0, 3).map((item) => (
+                      <li key={item.id}>
+                        <Link href={detailHref(item)} className="group block py-3.5">
+                          <span className="block text-[15.5px] font-semibold leading-snug text-ink group-hover:text-brand-700">
+                            {item.title}
+                          </span>
+                          {item.date && (
+                            <span className="mt-1 block text-[13.5px] text-[#6B6580]">Son tarix: {formatDate(item.date)}</span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[#7A7391] lg:text-[10px]">
-                  {stat.label}
-                </p>
-              </Reveal>
-            ))}
+              )}
+            </aside>
           </div>
-        </div>
-      </section>
 
-      {/* ───────────────────────── ABOUT ───────────────────────── */}
-      <section id="haqqimizda" className="scroll-mt-24 bg-white py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-16">
-            <Reveal className="relative">
-              <div className="relative aspect-[2348/1620] w-full overflow-hidden rounded-[24px] bg-[#E9EDF2] shadow-[0_34px_70px_-44px_rgba(32,26,63,0.55)] lg:rounded-[28px]">
-                <MediaImage src={about.image || "/assets/pages/about-lab.jpg"} alt="Laboratoriyada elmi tədqiqat" />
-              </div>
-            </Reveal>
-
-            <Reveal delay={80}>
-              <SectionHeading label={about.subtitle || "01 / Proqram haqqında"} title={about.title} text={about.text} />
-
-              <ul className="mt-7 space-y-3">
-                {(aboutPoints.length ? aboutPoints : ["Elmi əməkdaşlıq", "Mentorluq", "İnstitusional dəstək"])
-                  .slice(0, 6)
-                  .map((point, index) => (
-                    <li key={point} className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#E4E0F2] bg-[#FBFAFF] text-[9px] font-bold text-brand-600">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span className="text-[12.5px] font-medium leading-relaxed text-ink lg:text-[13.5px]">{point}</span>
-                    </li>
-                  ))}
-              </ul>
-              <Link
-                href="/haqqimizda"
-                className="mt-6 inline-flex items-center gap-1.5 text-[12px] font-bold text-brand-600 transition-colors hover:text-brand-700"
-              >
-                Ətraflı oxu <ArrowUpRight size={14} />
-              </Link>
-            </Reveal>
+          <div id="fealiyyet" className="mt-16 scroll-mt-28 lg:mt-20">
+            <ProgramCalendar months={groups.plan.slice(0, 12)} />
           </div>
         </div>
       </section>
 
       {/* ───────────────────────── ANNOUNCEMENTS ───────────────────────── */}
-      <section id="elanlar" className="scroll-mt-24 bg-[#FAF9FF] py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <SectionHeading
-              label="Elanlar"
-              title="Aktiv elanlar və imkanlar."
-              text="Müraciət, qeydiyyat və tədbir elanları — panelden idarə olunur."
-            />
-            <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#E4E0F2] bg-white px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-brand-700 sm:self-auto">
-              <Megaphone size={12} /> {activeAnnouncements.length} aktiv elan
-            </span>
-          </Reveal>
-
-          <ContentCarousel variant="announcement" items={activeAnnouncements} className="mt-9" />
-        </div>
-      </section>
-
-      {/* ───────────────────────── NEWS ───────────────────────── */}
-      <section id="xeberler" className="scroll-mt-24 bg-white py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              label="Xəbərlər"
-              title="Komandanın son xəbərləri."
-              text="Görüşlər, tərəfdaşlıqlar və yeni formatlar haqqında qısa xülasələr."
-            />
-          </Reveal>
-
-          <ContentCarousel variant="news" items={groups.news} className="mt-9" />
-        </div>
-      </section>
-
-      {/* ───────────────────────── PROJECTS ───────────────────────── */}
-      <section id="layiheler" className="scroll-mt-24 bg-[#FAF9FF] py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              label="Böyük layihələr"
-              title="İdeyalar böyüyür. Üfüqlər genişlənir."
-              text="Elmi əlaqələrdən startap ekosisteminə — uzunmüddətli təsir üçün birlikdə."
-            />
-          </Reveal>
-
-          <ContentCarousel variant="project" items={groups.project} className="mt-9" />
+      <section id="elanlar" className="scroll-mt-24 bg-mist py-16 lg:py-24">
+        <div className={shell}>
+          <SectionHeading
+            title="Elanlar"
+            text="Müraciət, qeydiyyat və seçim elanları. Son tarixi keçən elanlar siyahıdan avtomatik çıxır."
+            action={<TextLink href="/elanlar">Bütün elanlar</TextLink>}
+          />
+          {activeAnnouncements.length ? (
+            <ContentCarousel variant="announcement" items={activeAnnouncements} className="mt-10" />
+          ) : (
+            <p className="mt-10 max-w-[560px] text-[16px] leading-[1.65] text-[#555068]">
+              Hazırda açıq elan yoxdur. Yeni elanları ilk görmək üçün{" "}
+              <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline underline-offset-4">
+                Instagram səhifəmizi
+              </a>{" "}
+              izləyin.
+            </p>
+          )}
         </div>
       </section>
 
       {/* ───────────────────────── EVENTS ───────────────────────── */}
       <section id="tedbirler" className="scroll-mt-24 bg-white py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <SectionHeading
-              label="Tədbirlər"
-              title="Yaxın tədbirlər və qeydiyyat."
-              text="Forumlar, konfranslar, festivallar və master-klaslar — hər birinin öz səhifəsi və qeydiyyat imkanı var."
-            />
-            <Link
-              href="/tedbirler"
-              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-[#E4E0F2] bg-white px-4 py-2 text-[11px] font-bold text-ink transition-colors hover:border-brand-200 hover:text-brand-700 sm:self-auto"
-            >
-              Bütün tədbirlər <ArrowUpRight size={13} />
-            </Link>
-          </Reveal>
-
-          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-            {EVENTS.slice(0, 3).map((event, index) => (
-              <Reveal key={event.slug} delay={index * 60} className="h-full">
-                <EventCard event={event} />
-              </Reveal>
+        <div className={shell}>
+          <SectionHeading
+            title="Yaxın tədbirlər"
+            text="Forumlar, festivallar və master-klaslar. Hər tədbirin öz səhifəsi və qeydiyyat formu var."
+            action={<TextLink href="/tedbirler">Tədbir təqvimi</TextLink>}
+          />
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {EVENTS.slice(0, 3).map((event) => (
+              <EventCard key={event.slug} event={event} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* ───────────────────────── OUTCOMES ───────────────────────── */}
-      <section className="dark-mesh relative overflow-hidden text-white">
-        <div className="mx-auto w-full max-w-[1320px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-          <Reveal>
-            <SectionHeading
-              label={OUTCOMES.label}
-              title={OUTCOMES.title}
-              text={OUTCOMES.text}
-              tone="dark"
-            />
-          </Reveal>
+      {/* ───────────────────────── PROJECTS ───────────────────────── */}
+      <section id="layiheler" className="scroll-mt-24 border-t border-rule bg-white py-16 lg:py-24">
+        <div className={shell}>
+          <SectionHeading
+            title="Böyük layihələr"
+            text="Elmi forumdan startap akseleratoruna qədər, bir neçə ay davam edən və nəticəsi ölçülən layihələr."
+            action={<TextLink href="/layiheler">Bütün layihələr</TextLink>}
+          />
+          <ContentCarousel variant="project" items={groups.project} className="mt-10" />
+        </div>
+      </section>
 
-          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 lg:mt-12 lg:grid-cols-4 lg:gap-x-0">
-            {OUTCOMES.items.map((item, index) => (
-              <Reveal key={item.label} delay={index * 70} className="lg:border-l lg:border-white/15 lg:pl-7">
-                <div className="text-[30px] font-extrabold leading-none tracking-[-0.035em] sm:text-[40px] lg:text-[52px]">
-                  {item.value}
-                </div>
-                <p className="mt-2 max-w-[190px] text-[9px] uppercase leading-[1.6] tracking-[0.1em] text-[#C6BCE6] lg:text-[10px]">
-                  {item.label}
-                </p>
-              </Reveal>
+      {/* ───────────────────────── OUTCOMES ───────────────────────── */}
+      <section className="bg-night text-white">
+        <div className={`${shell} py-16 lg:py-20`}>
+          <SectionHeading title={OUTCOMES.title} text={OUTCOMES.text} tone="dark" />
+          <dl className="mt-12 grid grid-cols-2 gap-y-10 border-t border-white/15 pt-8 lg:grid-cols-4">
+            {OUTCOMES.items.map((item) => (
+              <div key={item.label} className="pr-6">
+                <dt className="sr-only">{item.label}</dt>
+                <dd className="font-display text-[40px] font-semibold leading-none tracking-[-0.02em] sm:text-[52px]">{item.value}</dd>
+                <dd className="mt-3 max-w-[220px] text-[15px] leading-snug text-[#CFC8EA]">{item.label}</dd>
+              </div>
             ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ───────────────────────── NEWS ───────────────────────── */}
+      <section id="xeberler" className="scroll-mt-24 bg-white py-16 lg:py-24">
+        <div className={shell}>
+          <SectionHeading
+            title="Xəbərlər"
+            text="Görüşlər, tərəfdaşlıqlar və yeni formatlar haqqında qısa yazılar."
+            action={<TextLink href="/xeberler">Bütün xəbərlər</TextLink>}
+          />
+          <ContentCarousel variant="news" items={groups.news} className="mt-10" />
+        </div>
+      </section>
+
+      {/* ───────────────────────── ABOUT ───────────────────────── */}
+      <section id="haqqimizda" className="scroll-mt-24 bg-mist py-16 lg:py-24">
+        <div className={shell}>
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+            <div className="relative aspect-[2348/1620] w-full overflow-hidden rounded-xl bg-rule">
+              <MediaImage src={about.image || "/assets/pages/about-lab-clean.jpg"} alt="Laboratoriyada iki gənc tədqiqatçı birgə işləyir" />
+            </div>
+
+            <div>
+              <SectionHeading title={about.title} text={about.text} />
+              <ul className="mt-7 space-y-3 border-t border-rule pt-6">
+                {(aboutPoints.length ? aboutPoints : ["Elmi əməkdaşlıq", "Mentorluq", "İnstitusional dəstək"]).slice(0, 6).map((point) => (
+                  <li key={point} className="flex items-start gap-3 text-[16px] leading-[1.55] text-ink">
+                    <span aria-hidden className="mt-[9px] h-[6px] w-[6px] shrink-0 rounded-full bg-brand-600" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8">
+                <TextLink href="/haqqimizda">AEİK haqqında ətraflı</TextLink>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ───────────────────────── ACTIVITIES ───────────────────────── */}
       <section className="bg-white py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading label={ACTIVITIES.label} title={ACTIVITIES.title} text={ACTIVITIES.text} />
-          </Reveal>
+        <div className={shell}>
+          <SectionHeading title="Hər ay keçirilən görüşlər" text={ACTIVITIES.text} />
 
-          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-            {ACTIVITIES.items.map((item, index) => (
-              <Reveal key={item.title} delay={index * 60} as="article" className="h-full">
-                <div className="group flex h-full flex-col rounded-[20px] border border-[#EFEDF8] bg-[#FAF9FF] p-5 transition-all hover:-translate-y-1 hover:border-brand-200 hover:bg-white hover:shadow-[0_26px_48px_-36px_rgba(32,26,63,0.5)] lg:p-6">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[10px] font-bold text-brand-600 shadow-sm">
-                      {item.no}
-                    </span>
-                    <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#7A7391]">{item.group}</span>
-                  </div>
-                  <h3 className="mt-4 text-[18px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink lg:text-[20px]">{item.title}</h3>
-                  <p className="mt-2.5 text-[12px] leading-[1.7] text-[#5E5776]">{item.text}</p>
-                  <p className="mt-auto border-t border-[#E9E5F6] pt-3.5 text-[10.5px] text-[#6E6788]">{item.audience}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal delay={100}>
-            <div className="mt-5 rounded-[20px] border border-[#EFEDF8] bg-[#FAF9FF] p-5 lg:p-8">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-brand-600 lg:text-[9px]">{ROTATION.label}</p>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-0">
-                {ROTATION.groups.map((group) => (
-                  <div key={group.name} className="sm:border-l sm:border-[#DFDAEE] sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
-                    <p className="text-[13px] font-bold text-ink lg:text-[14px]">
-                      {group.name}
-                      <span className="ml-2 text-[#9A93AE]">•</span>
-                      <span className="ml-2 font-medium text-[#4E4768]">{group.schedule}</span>
-                    </p>
-                    <p className="mt-1.5 text-[11px] text-[#7A7391] lg:text-[12px]">{group.months}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ───────────────────────── INSTAGRAM ───────────────────────── */}
-      <section className="bg-[#FAF9FF] py-14 lg:py-20">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
-            <Reveal>
-              <SectionHeading
-                label="Sosial media"
-                title="Instagram-da AEİK."
-                text="Tədbirlər, görüşlər və komanda həyatı ilk olaraq Instagram-da paylaşılır. LinkedIn-də isə elmi və peşəkar yenilikləri izləyə bilərsiniz."
-              />
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <a
-                  href={CONTACT.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-bold text-white transition-colors hover:bg-[#2E2552]"
+          <div className="mt-10 border-t-2 border-ink">
+            {ACTIVITIES.items.map((item) => {
+              const schedule = scheduleFor(item.group);
+              return (
+                <article
+                  key={item.title}
+                  className="grid grid-cols-1 gap-2 border-b border-rule py-6 md:grid-cols-[200px_minmax(0,1fr)_300px] md:gap-8"
                 >
-                  <Instagram size={15} /> @aeikvolunteer
-                </a>
-                <a
-                  href={CONTACT.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E4E0F2] bg-white px-5 text-[12px] font-bold text-ink transition-colors hover:border-brand-200 hover:text-brand-700"
-                >
-                  <Linkedin size={15} /> LinkedIn
-                </a>
-              </div>
-            </Reveal>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { src: "/assets/pages/hero-card.jpg", alt: "AEİK elm və innovasiya" },
-                { src: "/assets/pages/project-forum.jpg", alt: "Elmi forum" },
-                { src: "/assets/pages/about-lab.jpg", alt: "Laboratoriya işi" },
-                { src: "/assets/pages/project-startup.jpg", alt: "Startap akseleratoru" },
-              ].map((photo, index) => (
-                <Reveal key={photo.src} delay={index * 60}>
-                  <a
-                    href={CONTACT.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group relative block aspect-square overflow-hidden rounded-2xl bg-[#EFECFA]"
-                    aria-label="Instagram-da bax"
-                  >
-                    <MediaImage src={photo.src} alt={photo.alt} className="transition-transform duration-500 group-hover:scale-105" />
-                    <span className="absolute inset-0 flex items-center justify-center bg-[#1B1533]/45 opacity-0 transition-opacity group-hover:opacity-100">
-                      <Instagram size={20} className="text-white" />
-                    </span>
-                  </a>
-                </Reveal>
-              ))}
-            </div>
+                  <h3 className="font-display text-[22px] font-semibold leading-tight text-ink">{item.title}</h3>
+                  <div>
+                    <p className="text-[16px] leading-[1.6] text-[#4A4560]">{item.text}</p>
+                    <p className="mt-2 text-[14px] text-[#6B6580]">{item.audience}</p>
+                  </div>
+                  <p className="text-[14px] leading-snug text-[#6B6580] md:text-right">
+                    <span className="font-semibold text-ink">{schedule ? schedule.schedule : item.group}</span>
+                    {schedule && (
+                      <>
+                        <br />
+                        {schedule.months}
+                      </>
+                    )}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* ───────────────────────── MEMBERSHIP ───────────────────────── */}
-      <section id="uzvluk" className="scroll-mt-24 bg-[#FAF9FF] py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14">
-            <Reveal>
-              <SectionHeading
-                label="Üzvlük proqramı"
-                title="Komandaya qoşulmağın 3 sadə addımı."
-                text="Elmi maraq və komanda ilə iş bacarığı əsas meyardır. Müraciətdən sonra sizi uyğun qrupa yönləndiririk."
-              />
-              <div className="mt-7 flex flex-wrap gap-2.5">
-                <Link
-                  href="/muraciet"
-                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-[12px] font-bold text-white transition-colors hover:bg-brand-700"
-                >
-                  Müraciət et
-                  <ArrowUpRight size={15} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Link>
-                <SectionLink
-                  href="#fealiyyet"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E4E0F2] bg-white px-5 text-[12px] font-bold text-ink transition-colors hover:border-brand-200 hover:text-brand-700"
-                >
-                  Fəaliyyət planı <ArrowRight size={14} />
-                </SectionLink>
-              </div>
-            </Reveal>
+      <section id="uzvluk" className="scroll-mt-24 bg-mist py-16 lg:py-24">
+        <div className={shell}>
+          <SectionHeading
+            title="Komandaya necə qoşulmaq olar"
+            text="Elmi maraq və komanda ilə işləmək istəyi kifayətdir. Müraciətdən sonra sizi uyğun qrupa yönləndiririk."
+          />
 
-            <div className="space-y-3">
-              {groups.membership.slice(0, 5).map((step, index) => (
-                <Reveal key={step.id} delay={index * 70}>
-                  <div className="group flex items-start gap-4 rounded-2xl border border-[#EAE7F7] bg-white p-4 transition-all hover:border-brand-200 hover:shadow-[0_22px_44px_-34px_rgba(32,26,63,0.5)] sm:p-5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#EFEBFF] to-[#E1DBFF] text-[13px] font-extrabold text-brand-700">
-                      {step.subtitle || String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-[14px] font-bold text-ink">{step.title}</h3>
-                        {step.meta && (
-                          <span className="rounded-full bg-[#F4F2FC] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-brand-700">
-                            {step.meta}
-                          </span>
-                        )}
-                      </div>
-                      {step.text && <p className="mt-1.5 text-[11.5px] leading-[1.7] text-[#5A5270]">{step.text}</p>}
-                    </div>
-                    <Check size={15} className="ml-auto mt-1 shrink-0 text-emerald-500 opacity-0 transition-opacity group-hover:opacity-100" />
-                  </div>
-                </Reveal>
+          <ol className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
+            {groups.membership.slice(0, 5).map((step, index) => (
+              <li key={step.id} className="border-t-2 border-ink pt-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-display text-[40px] font-semibold leading-none text-brand-600">{index + 1}</span>
+                  {step.meta && <span className="text-[14px] text-[#6B6580]">{step.meta}</span>}
+                </div>
+                <h3 className="mt-4 text-[19px] font-bold text-ink">{step.title}</h3>
+                {step.text && <p className="mt-2 text-[16px] leading-[1.6] text-[#4A4560]">{step.text}</p>}
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Link
+              href="/muraciet"
+              className="inline-flex h-12 items-center rounded-lg bg-brand-600 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              Müraciət formunu aç
+            </Link>
+            <p className="text-[15px] text-[#555068]">Formu doldurmaq təxminən 5 dəqiqə çəkir.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────────────── SOCIAL ───────────────────────── */}
+      <section className="bg-white py-16 lg:py-20">
+        <div className={shell}>
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-14">
+            <div>
+              <SectionHeading
+                title="Tədbirlərdən görüntülər"
+                text="Görüş və tədbirlərin fotoları ilk olaraq Instagram-da paylaşılır. Elmi və peşəkar yeniliklər isə LinkedIn səhifəmizdədir."
+              />
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a
+                  href={CONTACT.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#2E2552]"
+                >
+                  <Instagram size={17} /> @aeikvolunteer
+                </a>
+                <a
+                  href={CONTACT.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-rule px-5 text-[15px] font-semibold text-ink transition-colors hover:border-ink"
+                >
+                  <Linkedin size={17} /> LinkedIn
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-6 grid-rows-2 gap-3">
+              {[
+                { src: "/assets/pages/about-lab-clean.jpg", alt: "Laboratoriya işi", span: "col-span-4 row-span-2" },
+                { src: "/assets/pages/project-forum-clean.jpg", alt: "Elmi forum", span: "col-span-2" },
+                { src: "/assets/pages/project-startup-clean.jpg", alt: "Startap akseleratoru", span: "col-span-2" },
+              ].map((photo) => (
+                <a
+                  key={photo.src}
+                  href={CONTACT.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`relative block min-h-[120px] overflow-hidden rounded-lg bg-rule ${photo.span}`}
+                  aria-label={`${photo.alt} — Instagram-da bax`}
+                >
+                  <MediaImage src={photo.src} alt={photo.alt} />
+                </a>
               ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ───────────────────────── ROADMAP ───────────────────────── */}
-      <section id="fealiyyet" className="scroll-mt-24 bg-white py-16 lg:py-24">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              label="Fəaliyyət planı"
-              title="9 ay. Ortaq məqsəd. Aydın yol xəritəsi."
-              text="İyul 2026 – Mart 2027 üçün planlaşdırılmış mərhələlər və növbəti fəaliyyətlər."
-            />
-          </Reveal>
-
-          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-            {groups.plan.slice(0, 12).map((month, index) => (
-              <Reveal key={month.id} delay={(index % 3) * 60} as="article" className="h-full">
-                <div className="group flex h-full flex-col rounded-[20px] border border-[#EFEDF8] bg-[#FAF9FF] p-5 transition-all hover:-translate-y-1 hover:border-brand-200 hover:bg-white hover:shadow-[0_26px_48px_-36px_rgba(32,26,63,0.5)] lg:p-6">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-brand-600">
-                      {month.subtitle || `Ay ${index + 1}`}
-                    </span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-300 group-hover:bg-brand-600" />
-                  </div>
-                  <h3 className="mt-3 text-[16.5px] font-bold leading-[1.25] tracking-[-0.01em] text-ink lg:text-[18px]">
-                    {month.title}
-                  </h3>
-                  {month.text && <p className="mt-2 text-[11.5px] leading-[1.7] text-[#5E5776] lg:text-[12.5px]">{month.text}</p>}
-                  {month.meta && (
-                    <div className="mt-auto pt-4">
-                      <span className="inline-block rounded-full bg-[#F0EDFB] px-3 py-1.5 text-[9.5px] leading-snug text-[#575070] lg:text-[10.5px]">
-                        {month.meta}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────────────────── CTA ───────────────────────── */}
-      <section className="bg-white pb-14 lg:pb-20">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#F1EEFE] via-[#EBE6FE] to-[#E4DDFD] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
-              <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/50 blur-3xl" />
-              <div className="relative flex flex-col items-start gap-7 lg:flex-row lg:items-center lg:justify-between">
-                <div className="max-w-[720px]">
-                  <Label>{CTA.label}</Label>
-                  <h2 className="mt-3 text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[32px] lg:text-[40px]">
-                    {CTA.title}
-                  </h2>
-                  <p className="mt-3 text-[12.5px] leading-relaxed text-[#5E5776] lg:text-[13.5px]">{CTA.text}</p>
-                </div>
-                <SectionLink
-                  href={CTA.href}
-                  className="group inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-bold text-white transition-colors hover:bg-[#2E2552]"
-                >
-                  {CTA.button}
-                  <ArrowUpRight size={16} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </SectionLink>
-              </div>
-            </div>
-          </Reveal>
         </div>
       </section>
 
