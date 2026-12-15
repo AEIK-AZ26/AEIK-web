@@ -16,6 +16,9 @@ module.exports = {
         rule: '#E3E0EE',
         marker: '#FFD84D',
         night: '#1E1A3A',
+        navy: { DEFAULT: '#17214D', 700: '#202C63', 600: '#2C3A7A', 100: '#E6E9F3', 50: '#F3F5FA' },
+        line: '#D9DCE6',
+        muted: '#535A72',
         deep: '#3E3171',
         brand: {
           50: '#F3F1FF',

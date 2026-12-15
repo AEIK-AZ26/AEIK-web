@@ -57,8 +57,8 @@ export default function Navbar() {
   return (
     <>
       {/* ── Üst əlaqə zolağı (yalnız masaüstü, sticky deyil) ── */}
-      <div className="hidden bg-[#211B3E] text-white/70 lg:block">
-        <div className="mx-auto flex h-9 w-full max-w-[1320px] items-center justify-between gap-4 px-8 text-[11px]">
+      <div className="hidden bg-[#17214D] text-white/75 lg:block">
+        <div className="mx-auto flex h-9 w-full max-w-[1320px] items-center justify-between gap-4 px-8 text-[13px]">
           <div className="flex items-center gap-5">
             <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center gap-1.5 transition-colors hover:text-white">
               <Mail size={12} /> {CONTACT.email}
@@ -97,14 +97,12 @@ export default function Navbar() {
 
       <header
         className={`sticky top-0 z-50 transition-all duration-300 ${
-          scrolled ? "px-2 pt-2 sm:px-4 sm:pt-3" : "bg-transparent"
+          scrolled ? "border-b border-[#D9DCE6] bg-white shadow-[0_2px_10px_rgba(23,33,77,0.06)]" : "border-b border-[#D9DCE6] bg-white"
         }`}
       >
         <div
           className={`mx-auto w-full transition-all duration-300 ${
-            scrolled
-              ? "max-w-[1290px] rounded-2xl border border-[#E7E3F6] bg-white/95 shadow-[0_18px_44px_-30px_rgba(32,26,63,0.55)] backdrop-blur-xl sm:rounded-[22px]"
-              : "max-w-[1320px]"
+            "max-w-[1320px]"
           }`}
         >
           <div className="flex h-[64px] w-full items-center justify-between gap-3 px-4 sm:px-6 lg:h-[76px] lg:px-8">
@@ -140,8 +138,8 @@ export default function Navbar() {
                       onClick={() => setMenu(null)}
                       aria-expanded={link.children ? menu === link.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[12px] transition-all duration-300 xl:px-2 2xl:px-3 ${
-                        active ? "font-semibold text-brand-600" : "font-medium text-[#413A5F] hover:text-brand-600"
+                      className={`relative inline-flex items-center gap-1 px-2 py-2 text-[13.5px] transition-colors xl:px-1.5 2xl:px-3 2xl:text-[14.5px] ${
+                        active ? "font-semibold text-[#17214D] underline decoration-2 underline-offset-[10px]" : "font-medium text-[#2E344A] hover:text-[#17214D] hover:underline hover:decoration-2 hover:underline-offset-[10px]"
                       }`}
                     >
                       <span className="relative z-10 whitespace-nowrap">{link.label}</span>
@@ -154,12 +152,6 @@ export default function Navbar() {
                           }`}
                         />
                       )}
-                      <span
-                        aria-hidden
-                        className={`pointer-events-none absolute inset-x-0 top-1/2 h-7 -translate-y-1/2 rounded-full bg-brand-500/15 blur-lg transition-opacity duration-500 ${
-                          active ? "opacity-100" : "opacity-0 group-hover:opacity-70"
-                        }`}
-                      />
                     </Link>
 
                     {link.children && (
@@ -168,13 +160,13 @@ export default function Navbar() {
                           menu === link.label ? "visible opacity-100" : "invisible opacity-0"
                         }`}
                       >
-                        <div className="overflow-hidden rounded-2xl border border-[#E7E3F6] bg-white p-1.5 shadow-[0_26px_60px_-30px_rgba(32,26,63,0.45)]">
+                        <div className="overflow-hidden rounded-[3px] border border-[#D9DCE6] border-t-2 border-t-[#17214D] bg-white py-1.5 shadow-[0_12px_30px_-12px_rgba(23,33,77,0.25)]">
                           {link.children.map((child) =>
                             child.href.startsWith("/#") ? (
                               <SectionLink
                                 key={child.label}
                                 href={child.href}
-                                className="block rounded-xl px-3 py-2 text-[12px] font-semibold text-[#413A5F] transition-colors hover:bg-[#F5F3FE] hover:text-brand-700"
+                                className="block px-4 py-2 text-[14px] font-semibold text-[#2E344A] transition-colors hover:bg-[#F3F5FA] hover:text-[#17214D]"
                               >
                                 {child.label}
                               </SectionLink>
@@ -183,10 +175,10 @@ export default function Navbar() {
                                 key={child.label}
                                 href={child.href}
                                 onClick={() => setMenu(null)}
-                                className="block rounded-xl px-3 py-2 transition-colors hover:bg-[#F5F3FE]"
+                                className="block px-4 py-2 transition-colors hover:bg-[#F3F5FA]"
                               >
-                                <span className="block text-[12px] font-semibold text-[#413A5F]">{child.label}</span>
-                                {child.desc && <span className="mt-0.5 block text-[10.5px] text-[#8A83A0]">{child.desc}</span>}
+                                <span className="block text-[14px] font-semibold text-[#17214D]">{child.label}</span>
+                                {child.desc && <span className="mt-0.5 block text-[13px] text-[#535A72]">{child.desc}</span>}
                               </AnchorLink>
                             )
                           )}
@@ -201,29 +193,29 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/elaqe"
-                className="hidden h-9 items-center rounded-full px-3 text-[11px] font-semibold text-[#413A5F] transition-colors hover:text-brand-700 xl:inline-flex"
+                className="hidden h-9 items-center px-2 text-[13.5px] font-semibold text-[#2E344A] transition-colors hover:text-[#17214D] hover:underline 2xl:inline-flex"
               >
                 Əlaqə
               </Link>
               <Link
                 href="/sertifikat"
-                className="hidden h-9 items-center gap-1.5 rounded-full border border-[#E4E0F2] px-3 text-[11px] font-semibold text-[#413A5F] transition-colors hover:border-brand-200 hover:text-brand-700 xl:inline-flex"
+                className="hidden h-9 items-center gap-1.5 rounded-[3px] border border-[#D9DCE6] px-3 text-[13px] font-semibold text-[#17214D] transition-colors hover:border-[#17214D] 2xl:inline-flex"
               >
                 <BadgeCheck size={14} /> Sertifikat
               </Link>
               <Link
                 href="/login"
-                className="group hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-700 xl:inline-flex"
+                className="group hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[3px] bg-[#17214D] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#202C63] xl:inline-flex"
               >
                 Daxil ol
-                <ArrowUpRight size={13} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <LogIn size={14} className="shrink-0" />
               </Link>
               {/* Mobil header: Daxil ol — düymə kimi (mətn kimi deyil) */}
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
                 aria-label="Daxil ol"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-white shadow-[0_10px_22px_-16px_rgba(101,82,245,0.95)] transition-colors hover:bg-brand-700 max-[339px]:px-2.5 xl:hidden"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[3px] bg-[#17214D] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#202C63] max-[339px]:px-2.5 xl:hidden"
               >
                 <LogIn size={13} />
                 <span className="max-[339px]:hidden">Daxil ol</span>
@@ -233,7 +225,7 @@ export default function Navbar() {
                 onClick={() => setOpen((v) => !v)}
                 aria-label="Menyu"
                 aria-expanded={open}
-                className="rounded-xl p-2 text-ink transition-colors hover:bg-brand-50 xl:hidden"
+                className="rounded-[3px] p-2 text-[#17214D] transition-colors hover:bg-[#F3F5FA] xl:hidden"
               >
                 {open ? <X size={20} /> : <Menu size={20} />}
               </button>
@@ -241,7 +233,7 @@ export default function Navbar() {
           </div>
 
           {open && (
-            <div className="max-h-[calc(100vh-90px)] overflow-y-auto border-t border-[#F0EEF8] bg-white px-4 pb-6 pt-2 xl:hidden xl:rounded-b-[22px]">
+            <div className="max-h-[calc(100vh-90px)] overflow-y-auto border-t border-[#F0EEF8] bg-white px-4 pb-6 pt-2 xl:hidden ">
               <nav className="flex flex-col">
                 {NAV.map((link) => {
                   const active = isActive(link, pathname);
@@ -253,7 +245,7 @@ export default function Navbar() {
                           href={link.href}
                           onClick={() => setOpen(false)}
                           className={`flex-1 py-3 text-[14px] transition-colors ${
-                            active ? "font-semibold text-brand-600" : "font-medium text-ink"
+                            active ? "font-semibold text-[#17214D]" : "font-medium text-[#1A1F33]"
                           }`}
                         >
                           {link.label}
@@ -278,7 +270,7 @@ export default function Navbar() {
                                 key={child.label}
                                 href={child.href}
                                 onNavigate={() => setOpen(false)}
-                                className="block py-2 text-[12.5px] text-[#5A5270]"
+                                className="block py-2 text-[14px] text-[#535A72]"
                               >
                                 {child.label}
                               </SectionLink>
@@ -287,7 +279,7 @@ export default function Navbar() {
                                 key={child.label}
                                 href={child.href}
                                 onNavigate={() => setOpen(false)}
-                                className="block py-2 text-[12.5px] text-[#5A5270]"
+                                className="block py-2 text-[14px] text-[#535A72]"
                               >
                                 {child.label}
                               </AnchorLink>
@@ -304,41 +296,41 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-600 text-[12.5px] font-bold text-white shadow-[0_16px_30px_-20px_rgba(101,82,245,0.95)] transition-colors hover:bg-brand-700 sm:col-span-2"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[3px] bg-[#17214D] text-[15px] font-semibold text-white transition-colors hover:bg-[#202C63] sm:col-span-2"
                 >
                   <LogIn size={15} /> Daxil ol
                 </Link>
                 <Link
                   href="/muraciet"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#E4E0F2] text-[12px] font-semibold text-ink"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border border-[#D9DCE6] text-[14px] font-semibold text-[#17214D]"
                 >
                   Müraciət et
                 </Link>
                 <Link
                   href="/sertifikat"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#E4E0F2] text-[12px] font-semibold text-ink"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border border-[#D9DCE6] text-[14px] font-semibold text-[#17214D]"
                 >
                   <BadgeCheck size={14} /> Sertifikatı yoxla
                 </Link>
               </div>
 
-              <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-[#FAF9FF] p-3.5 text-[12px] text-[#4E4768]">
+              <div className="mt-3 flex flex-col gap-2 bg-[#F3F5FA] p-3.5 text-[14px] text-[#2E344A]">
                 <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center gap-2">
-                  <Mail size={13} className="text-brand-600" /> {CONTACT.email}
+                  <Mail size={13} className="text-[#2C3A7A]" /> {CONTACT.email}
                 </a>
                 <a href={CONTACT.phoneHref} className="inline-flex items-center gap-2">
-                  <Phone size={13} className="text-brand-600" /> {CONTACT.phone}
+                  <Phone size={13} className="text-[#2C3A7A]" /> {CONTACT.phone}
                 </a>
                 <Link href="/elaqe" onClick={() => setOpen(false)} className="inline-flex items-center gap-2">
-                  <ArrowUpRight size={13} className="text-brand-600" /> Əlaqə səhifəsi
+                  <ArrowUpRight size={13} className="text-[#2C3A7A]" /> Əlaqə səhifəsi
                 </Link>
                 <div className="mt-1 flex items-center gap-3">
-                  <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-brand-600">
+                  <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-[#2C3A7A]">
                     <Instagram size={15} />
                   </a>
-                  <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="text-brand-600">
+                  <a href={CONTACT.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="text-[#2C3A7A]">
                     <Linkedin size={15} />
                   </a>
                 </div>

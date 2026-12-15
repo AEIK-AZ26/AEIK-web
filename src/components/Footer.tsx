@@ -2,7 +2,6 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
   ArrowUp,
   BadgeCheck,
   Instagram,
@@ -41,26 +40,9 @@ const JOIN_LINKS = [
 
 export default function Footer() {
   return (
-    <footer id="elaqe" className="relative overflow-hidden bg-[#211B3E] text-white">
-      <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-[#7C67F7]/15 blur-3xl" />
+    <footer id="elaqe" className="relative bg-[#121A3D] text-white">
 
       <div className="relative mx-auto w-full max-w-[1320px] px-5 pb-7 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
-        <div className="mb-10 flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.06] px-5 py-5 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:rounded-[22px] sm:px-7 sm:py-6">
-          <div>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#B9ABEE]">Üzvlük proqramı</p>
-            <p className="mt-1.5 text-[15px] font-extrabold leading-snug tracking-[-0.01em] text-white sm:text-[17px]">
-              Komandaya qoşul — ideyanı birlikdə böyüdək.
-            </p>
-          </div>
-          <Link
-            href="/muraciet"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-[12px] font-bold text-[#211B3E] transition-colors hover:bg-[#EFEBFF]"
-          >
-            Müraciət et
-            <ArrowRight size={15} strokeWidth={2.5} />
-          </Link>
-        </div>
 
         <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-10">
           <div>
@@ -73,28 +55,28 @@ export default function Footer() {
                 className="object-contain object-left"
               />
             </Link>
-            <p className="mt-5 max-w-[320px] text-[12.5px] leading-relaxed text-white/65">
+            <p className="mt-5 max-w-[320px] text-[14.5px] leading-relaxed text-white/65">
               Elm. Əməkdaşlıq. İnnovasiya. {SITE.motto}
             </p>
 
-            <ul className="mt-5 space-y-2.5 text-[12.5px] text-white/80">
+            <ul className="mt-5 space-y-2.5 text-[14.5px] text-white/80">
               <li>
                 <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center gap-2 transition-colors hover:text-white">
-                  <Mail size={13} className="text-[#B9ABEE]" /> {CONTACT.email}
+                  <Mail size={13} className="text-white/60" /> {CONTACT.email}
                 </a>
               </li>
               <li>
                 <a href={`mailto:${CONTACT.journalEmail}`} className="inline-flex items-center gap-2 transition-colors hover:text-white">
-                  <Mail size={13} className="text-[#B9ABEE]" /> {CONTACT.journalEmail}
+                  <Mail size={13} className="text-white/60" /> {CONTACT.journalEmail}
                 </a>
               </li>
               <li>
                 <a href={CONTACT.phoneHref} className="inline-flex items-center gap-2 transition-colors hover:text-white">
-                  <Phone size={13} className="text-[#B9ABEE]" /> {CONTACT.phone}
+                  <Phone size={13} className="text-white/60" /> {CONTACT.phone}
                 </a>
               </li>
               <li className="inline-flex items-center gap-2 text-white/65">
-                <MapPin size={13} className="text-[#B9ABEE]" /> Bakı, Azərbaycan
+                <MapPin size={13} className="text-white/60" /> Bakı, Azərbaycan
               </li>
             </ul>
 
@@ -104,7 +86,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="AEİK Instagram"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 transition-colors hover:border-white/35 hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[3px] border border-white/15 text-white/75 transition-colors hover:border-white/35 hover:text-white"
               >
                 <Instagram size={15} />
               </a>
@@ -113,13 +95,13 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="AEİK LinkedIn"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 transition-colors hover:border-white/35 hover:text-white"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[3px] border border-white/15 text-white/75 transition-colors hover:border-white/35 hover:text-white"
               >
                 <Linkedin size={15} />
               </a>
               <Link
                 href="/sertifikat"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-semibold text-white/75 transition-colors hover:border-white/35 hover:text-white"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-white/15 px-3 text-[13px] font-semibold text-white/75 transition-colors hover:border-white/35 hover:text-white"
               >
                 <BadgeCheck size={13} /> Sertifikat yoxla
               </Link>
@@ -127,11 +109,11 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Bölmələr</h4>
+            <h4 className="text-[15px] font-semibold text-white">Bölmələr</h4>
             <ul className="mt-4 space-y-2.5">
               {SECTION_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link href={item.href} className="text-[12.5px] text-white/80 transition-colors hover:text-white">
+                  <Link href={item.href} className="text-[14.5px] text-white/80 transition-colors hover:text-white">
                     {item.label}
                   </Link>
                 </li>
@@ -140,17 +122,17 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Xidmətlər</h4>
+            <h4 className="text-[15px] font-semibold text-white">Xidmətlər</h4>
             <ul className="mt-4 space-y-2.5">
               {SERVICE_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link href={item.href} className="text-[12.5px] text-white/80 transition-colors hover:text-white">
+                  <Link href={item.href} className="text-[14.5px] text-white/80 transition-colors hover:text-white">
                     {item.label}
                   </Link>
                 </li>
               ))}
               <li>
-                <SectionLink href="/#fealiyyet" className="text-[12.5px] text-white/80 transition-colors hover:text-white">
+                <SectionLink href="/#fealiyyet" className="text-[14.5px] text-white/80 transition-colors hover:text-white">
                   Fəaliyyət planı
                 </SectionLink>
               </li>
@@ -158,21 +140,21 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Qoşul</h4>
+            <h4 className="text-[15px] font-semibold text-white">Qoşul</h4>
             <ul className="mt-4 space-y-2.5">
               {JOIN_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link href={item.href} className="text-[12.5px] text-white/80 transition-colors hover:text-white">
+                  <Link href={item.href} className="text-[14.5px] text-white/80 transition-colors hover:text-white">
                     {item.label}
                   </Link>
                 </li>
               ))}
             </ul>
-            <p className="mt-5 max-w-[240px] text-[11px] leading-relaxed text-white/45">{CONTACT.status}.</p>
+            <p className="mt-5 max-w-[240px] text-[13px] leading-relaxed text-white/55">{CONTACT.status}.</p>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-5 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-5 text-[13px] text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Azərbaycan Elm və İnnovasiya Könüllüləri</p>
           <div className="flex flex-wrap items-center gap-3">
             <p>Elm və İnnovasiya Proqramı</p>
